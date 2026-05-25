@@ -1,0 +1,70 @@
+import { Controller, Get, Post, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { FastifyRequest } from 'fastify';
+import { AuthGuard } from '../auth/auth.guard';
+import { ChannelsService } from './channels.service';
+import { EventsService } from '../events/events.service';
+
+@Controller('api/channels')
+@UseGuards(AuthGuard)
+export class ChannelsController {
+  constructor(
+    private channelsService: ChannelsService,
+    private eventsService: EventsService,
+  ) {}
+
+  @Get()
+  findAll() {
+    return this.channelsService.findAll();
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  create(@Req() req: FastifyRequest, @Body() body: { name: string }) {
+    const user = (req as any).user;
+    return this.channelsService.create(body.name, user.id);
+  }
+
+  @Post(':id/join')
+  @HttpCode(HttpStatus.OK)
+  join(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const user = (req as any).user;
+    return this.channelsService.join(parseInt(id, 10), user.id);
+  }
+
+  @Post(':id/leave')
+  @HttpCode(HttpStatus.OK)
+  leave(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const user = (req as any).user;
+    return this.channelsService.leave(parseInt(id, 10), user.id);
+  }
+
+  @Get(':channelId/messages')
+  getMessages(
+    @Param('channelId') channelId: string,
+    @Query('limit') limit: string,
+    @Query('offset') offset: string,
+  ) {
+    return this.channelsService.getMessages(
+      parseInt(channelId, 10),
+      parseInt(limit, 10) || 50,
+      parseInt(offset, 10) || 0,
+    );
+  }
+
+  @Post(':channelId/messages')
+  @HttpCode(HttpStatus.CREATED)
+  async sendMessage(
+    @Req() req: FastifyRequest,
+    @Param('channelId') channelId: string,
+    @Body() body: { text: string },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(channelId, 10);
+    const message = await this.channelsService.sendMessage(id, user.id, body.text);
+
+    const memberIds = await this.channelsService.getMemberIds(id);
+    this.eventsService.sendToUsers(memberIds, 'new_message', message);
+
+    return message;
+  }
+}

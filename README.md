@@ -11,6 +11,13 @@ Real-time мессенджер с поддержкой личных чатов �
 - **База данных**: PostgreSQL 14+ через драйвер `pg`
 
 ## Запуск
+```bash
+cd backend
+cp .env.example .env   # настроить DB_PASSWORD, SESSION_SECRET
+createdb -U postgres msgr
+psql -U postgres -d msgr -f init.sql
+npm install
+```
 
 Для разработки с hot-reload:
 ```bash
@@ -19,8 +26,6 @@ npm run start:dev
 
 Для production:
 ```bash
-cd server
-npm install
 npm start
 ```
 
