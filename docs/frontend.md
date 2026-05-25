@@ -12,7 +12,7 @@
 ## Структура
 
 ```
-public/
+frontend/
 ├── index.html          # Точка входа, подключение Vue через CDN
 ├── css/
 │   └── style.css       # Глобальные стили

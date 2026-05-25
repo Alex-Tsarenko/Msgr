@@ -1,0 +1,73 @@
+const Api = {
+    async request(method, url, body = null) {
+        const options = {
+            method,
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+        };
+        if (body) options.body = JSON.stringify(body);
+
+        const response = await fetch(url, options);
+        if (!response.ok) {
+            const err = new Error(response.statusText);
+            err.status = response.status;
+            try { err.data = await response.json(); } catch (_) {}
+            throw err;
+        }
+        const text = await response.text();
+        return text ? JSON.parse(text) : null;
+    },
+
+    // --- Auth ---
+    login(username, password) {
+        return this.request('POST', '/api/auth/login', { username, password });
+    },
+    register(username, password) {
+        return this.request('POST', '/api/auth/register', { username, password });
+    },
+    logout() {
+        return this.request('POST', '/api/auth/logout');
+    },
+    me() {
+        return this.request('GET', '/api/users/me');
+    },
+
+    // --- Users ---
+    getUsers() {
+        return this.request('GET', '/api/users');
+    },
+
+    // --- Chats ---
+    getChats() {
+        return this.request('GET', '/api/chats');
+    },
+    createChat(recipientId) {
+        return this.request('POST', '/api/chats', { recipientId });
+    },
+    getChatMessages(chatId, limit = 50, offset = 0) {
+        return this.request('GET', `/api/chats/${chatId}/messages?limit=${limit}&offset=${offset}`);
+    },
+    sendChatMessage(chatId, text) {
+        return this.request('POST', `/api/chats/${chatId}/messages`, { text });
+    },
+
+    // --- Channels ---
+    getChannels() {
+        return this.request('GET', '/api/channels');
+    },
+    createChannel(name) {
+        return this.request('POST', '/api/channels', { name });
+    },
+    joinChannel(channelId) {
+        return this.request('POST', `/api/channels/${channelId}/join`);
+    },
+    leaveChannel(channelId) {
+        return this.request('POST', `/api/channels/${channelId}/leave`);
+    },
+    getChannelMessages(channelId, limit = 50, offset = 0) {
+        return this.request('GET', `/api/channels/${channelId}/messages?limit=${limit}&offset=${offset}`);
+    },
+    sendChannelMessage(channelId, text) {
+        return this.request('POST', `/api/channels/${channelId}/messages`, { text });
+    },
+};
