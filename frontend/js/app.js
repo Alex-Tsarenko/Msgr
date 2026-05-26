@@ -81,6 +81,20 @@ const app = createApp({
             sidebarOpen.value = true;
         }
 
+        async function deleteActiveChat() {
+            if (!activeChat.value) return;
+            try {
+                await Api.deleteChat(activeChat.value.id);
+                activeChat.value = null;
+                messages.value = [];
+                sidebarOpen.value = true;
+                const c = await Api.getChats();
+                chats.value = c;
+            } catch (e) {
+                console.error('Failed to delete chat:', e);
+            }
+        }
+
         // --- Sending ---
         async function sendMessage(text) {
             if (!activeChat.value) return;
@@ -99,14 +113,18 @@ const app = createApp({
 
         // --- SSE handler ---
         function handleNewMessage(msg) {
-            if (!activeChat.value) return;
-            const isSameChat =
-                (activeChat.value.type === 'direct' && msg.chatId === activeChat.value.id) ||
-                (activeChat.value.type === 'channel' && msg.channelId === activeChat.value.id);
-            if (isSameChat) {
-                const exists = messages.value.some(m => m.id === msg.id);
-                if (!exists) messages.value.push(msg);
+            // Update messages if same chat is open
+            if (activeChat.value) {
+                const isSameChat =
+                    (activeChat.value.type === 'direct' && msg.chatId === activeChat.value.id) ||
+                    (activeChat.value.type === 'channel' && msg.channelId === activeChat.value.id);
+                if (isSameChat) {
+                    const exists = messages.value.some(m => m.id === msg.id);
+                    if (!exists) messages.value.push(msg);
+                }
             }
+            // Always refresh chat list to update lastMessage
+            loadData();
         }
 
         // --- Chat / Channel created ---
@@ -148,6 +166,7 @@ const app = createApp({
             selectChannel,
             goBack,
             sendMessage,
+            deleteActiveChat,
             onChatCreated,
             onChannelCreated,
         };
@@ -200,6 +219,7 @@ const app = createApp({
                     :loading-messages="loadingMessages"
                     @send="sendMessage"
                     @back="goBack"
+                    @delete="deleteActiveChat"
                 />
             </main>
         </div>

@@ -63,7 +63,8 @@ export class ChannelsController {
     const message = await this.channelsService.sendMessage(id, user.id, body.text);
 
     const memberIds = await this.channelsService.getMemberIds(id);
-    this.eventsService.sendToUsers(memberIds, 'new_message', message);
+    const recipients = memberIds.filter((mid) => mid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'new_message', message);
 
     return message;
   }

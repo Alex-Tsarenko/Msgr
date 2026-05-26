@@ -25,7 +25,7 @@ export class AuthController {
       path: '/',
       httpOnly: true,
       sameSite: 'strict',
-      maxAge: parseInt(process.env.SESSION_MAX_AGE, 10) || 86400,
+      maxAge: parseInt(process.env.SESSION_MAX_AGE || '86400', 10),
     });
 
     return user;
@@ -45,7 +45,7 @@ export class AuthController {
       path: '/',
       httpOnly: true,
       sameSite: 'strict',
-      maxAge: parseInt(process.env.SESSION_MAX_AGE, 10) || 86400,
+      maxAge: parseInt(process.env.SESSION_MAX_AGE || '86400', 10),
     });
 
     return user;

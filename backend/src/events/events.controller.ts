@@ -12,10 +12,13 @@ export class EventsController {
   sse(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
     const user = (req as any).user;
 
+    reply.hijack();
+
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
     });
 
     reply.raw.write(':\n\n');

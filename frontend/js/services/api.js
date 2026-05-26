@@ -50,6 +50,9 @@ const Api = {
     sendChatMessage(chatId, text) {
         return this.request('POST', `/api/chats/${chatId}/messages`, { text });
     },
+    deleteChat(chatId) {
+        return this.request('DELETE', `/api/chats/${chatId}`);
+    },
 
     // --- Channels ---
     getChannels() {

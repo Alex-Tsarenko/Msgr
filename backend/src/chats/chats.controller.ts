@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChatsService } from './chats.service';
@@ -41,6 +41,13 @@ export class ChatsController {
     );
   }
 
+  @Delete(':chatId')
+  @HttpCode(HttpStatus.OK)
+  async deleteChat(@Req() req: FastifyRequest, @Param('chatId') chatId: string) {
+    const user = (req as any).user;
+    return this.chatsService.deleteChat(parseInt(chatId, 10), user.id);
+  }
+
   @Post(':chatId/messages')
   @HttpCode(HttpStatus.CREATED)
   async sendMessage(
@@ -53,7 +60,8 @@ export class ChatsController {
     const message = await this.chatsService.sendMessage(id, user.id, body.text);
 
     const participantIds = await this.chatsService.getParticipantIds(id);
-    this.eventsService.sendToUsers(participantIds, 'new_message', message);
+    const recipients = participantIds.filter((pid) => pid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'new_message', message);
 
     return message;
   }

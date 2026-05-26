@@ -93,6 +93,18 @@ export class ChatsService {
     return result.rows[0];
   }
 
+  async deleteChat(chatId: number, userId: number) {
+    const participant = await this.db.query(
+      'SELECT 1 FROM chat_participants WHERE chat_id = $1 AND user_id = $2',
+      [chatId, userId],
+    );
+    if (participant.rows.length === 0) {
+      throw new NotFoundException('Chat not found');
+    }
+    await this.db.query('DELETE FROM chats WHERE id = $1', [chatId]);
+    return { ok: true };
+  }
+
   async getParticipantIds(chatId: number): Promise<number[]> {
     const result = await this.db.query(
       'SELECT user_id FROM chat_participants WHERE chat_id = $1',
