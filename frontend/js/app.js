@@ -176,22 +176,6 @@ const app = createApp({
 
         <div v-else class="app-layout">
             <aside class="sidebar" :class="{ open: sidebarOpen }">
-                <div class="sidebar-header">
-                    <h2 class="sidebar-title">Мессенджер</h2>
-                    <button class="btn-icon btn-logout" @click="logout" title="Выйти">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                            <polyline points="16 17 21 12 16 7"/>
-                            <line x1="21" y1="12" x2="9" y2="12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="sidebar-user">
-                    <div class="sidebar-user-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
-                    <span class="sidebar-user-name">{{ user.username }}</span>
-                </div>
-
                 <div class="sidebar-content">
                     <chat-list
                         :chats="chats"
@@ -208,6 +192,21 @@ const app = createApp({
                         @created="onChannelCreated"
                     />
                 </div>
+
+                <div class="sidebar-header">
+                    <div class="sidebar-user">
+                        <div class="sidebar-user-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
+                        <span class="sidebar-user-name">{{ user.username }}</span>
+                    </div>
+                    <button class="btn-icon btn-logout" @click="logout" title="Выйти">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </button>
+                </div>
+
             </aside>
 
             <main class="main-area">

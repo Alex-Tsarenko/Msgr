@@ -14,8 +14,11 @@ Real-time мессенджер с поддержкой личных чатов �
 ```bash
 cd backend
 cp .env.example .env   # настроить DB_PASSWORD, SESSION_SECRET
-createdb -U postgres msgr
-psql -U postgres -d msgr -f init.sql
+# createdb -U postgres msgr
+# psql -U postgres -d msgr -f init.sql
+# 
+createdb msgr
+psql -d msgr -f init.sql
 npm install
 ```
 
