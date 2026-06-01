@@ -117,6 +117,20 @@ POST /api/chats
 }
 ```
 
+### Удалить личный чат
+
+```
+DELETE /api/chats/:chatId
+```
+
+**Ответ:** `200 OK`
+
+```json
+{
+  "ok": true
+}
+```
+
 ### Список чатов текущего пользователя
 
 ```
@@ -180,8 +194,8 @@ GET /api/channels
 
 ```json
 [
-  { "id": 1, "name": "general", "ownerId": 1 },
-  { "id": 2, "name": "random",  "ownerId": 1 }
+  { "id": 1, "name": "general", "ownerId": 1, "joined": true },
+  { "id": 2, "name": "random",  "ownerId": 1, "joined": false }
 ]
 ```
 
@@ -295,8 +309,6 @@ GET /api/events
 | Событие        | Описание                                   |
 |:---------------|:-------------------------------------------|
 | `new_message`  | Новое сообщение в чате или канале           |
-| `user_online`  | Пользователь вошёл в систему               |
-| `user_offline` | Пользователь вышел из системы              |
 
 **Формат события:**
 

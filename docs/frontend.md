@@ -17,13 +17,13 @@ frontend/
 ├── css/
 │   └── style.css       # Глобальные стили
 └── js/
-    ├── app.js          # Инициализация Vue-приложения
+    ├── app.js          # Инициализация Vue-приложения, список чатов/каналов, поиск
     ├── components/
-    │   ├── ChatList.js     # Список чатов и каналов
     │   ├── ChatWindow.js   # Окно переписки
     │   ├── MessageInput.js # Поле ввода сообщения
     │   ├── LoginForm.js    # Форма входа/регистрации
-    │   └── ChannelList.js  # Список каналов
+    │   ├── ChatList.js     # (не подключён, логика в app.js)
+    │   └── ChannelList.js  # (не подключён, логика в app.js)
     └── services/
         ├── api.js      # HTTP-запросы к backend (fetch)
         └── sse.js      # Подключение к SSE-потоку
@@ -41,15 +41,12 @@ frontend/
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <div id="app">
-        <!-- Vue монтируется сюда -->
-    </div>
+    <div id="app"></div>
 
-    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="/js/services/api.js"></script>
     <script src="/js/services/sse.js"></script>
     <script src="/js/components/LoginForm.js"></script>
-    <script src="/js/components/ChatList.js"></script>
     <script src="/js/components/ChatWindow.js"></script>
     <script src="/js/components/MessageInput.js"></script>
     <script src="/js/app.js"></script>
@@ -59,43 +56,70 @@ frontend/
 
 ## Сервис API
 
-Все HTTP-запросы выполняются через `fetch` с `credentials: 'include'` для передачи cookie:
+Все HTTP-запросы выполняются через `fetch` с `credentials: 'include'` для передачи cookie. Реализован как объект `Api`:
 
 ```js
-async function apiRequest(method, url, body = null) {
-    const options = {
-        method,
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-    };
-    if (body) options.body = JSON.stringify(body);
+const Api = {
+    async request(method, url, body = null) {
+        const options = {
+            method,
+            credentials: 'include',
+            headers: {},
+        };
+        if (body) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
 
-    const response = await fetch(url, options);
-    if (!response.ok) throw new Error(response.statusText);
-    return response.json();
-}
+        const response = await fetch(url, options);
+        if (!response.ok) {
+            const err = new Error(response.statusText);
+            err.status = response.status;
+            try { err.data = await response.json(); } catch (_) {}
+            throw err;
+        }
+        const text = await response.text();
+        return text ? JSON.parse(text) : null;
+    },
+
+    login(username, password) {
+        return this.request('POST', '/api/auth/login', { username, password });
+    },
+    // ... остальные методы: register, logout, me, getUsers,
+    //     getChats, createChat, deleteChat, getChatMessages, sendChatMessage,
+    //     getChannels, createChannel, joinChannel, leaveChannel,
+    //     getChannelMessages, sendChannelMessage
+};
 ```
 
 ## SSE-подключение
 
+Реализован как объект `SSE` с методами `connect()`, `disconnect()`, `on(event, handler)`, `off(event, handler)`:
+
 ```js
-function connectSSE(onMessage) {
-    const source = new EventSource('/api/events', {
-        withCredentials: true,
-    });
+const SSE = {
+    _source: null,
+    _handlers: {},
+    _reconnectTimer: null,
 
-    source.addEventListener('new_message', (event) => {
-        const message = JSON.parse(event.data);
-        onMessage(message);
-    });
+    connect() {
+        this.disconnect();
+        this._source = new EventSource('/api/events', { withCredentials: true });
 
-    source.onerror = () => {
-        source.close();
-        setTimeout(() => connectSSE(onMessage), 3000);
-    };
+        this._source.addEventListener('new_message', (e) => {
+            this._emit('new_message', JSON.parse(e.data));
+        });
 
-    return source;
-}
+        this._source.onerror = () => {
+            this._source.close();
+            this._reconnectTimer = setTimeout(() => this.connect(), 3000);
+        };
+    },
+
+    disconnect() { /* ... */ },
+    on(event, handler) { /* ... */ },
+    off(event, handler) { /* ... */ },
+};
 ```
 
 При потере соединения выполняется автоматическое переподключение через 3 секунды.
@@ -106,11 +130,15 @@ function connectSSE(onMessage) {
 
 | Переменная     | Тип              | Описание                            |
 |:---------------|:-----------------|:------------------------------------|
-| `user`         | `Object \| null` | Текущий авторизованный пользователь |
-| `chats`        | `Array`          | Список личных чатов                 |
-| `channels`     | `Array`          | Список каналов                      |
-| `activeChat`   | `Object \| null` | Текущий открытый чат/канал          |
-| `messages`     | `Array`          | Сообщения текущего чата/канала      |
+| `user`            | `Object \| null` | Текущий авторизованный пользователь   |
+| `chats`           | `Array`          | Список личных чатов                   |
+| `channels`        | `Array`          | Список каналов                        |
+| `users`           | `Array`          | Список всех пользователей              |
+| `activeChat`      | `Object \| null` | Текущий открытый чат/канал            |
+| `messages`        | `Array`          | Сообщения текущего чата/канала        |
+| `loadingMessages` | `Boolean`        | Флаг загрузки сообщений               |
+| `sidebarOpen`     | `Boolean`        | Состояние боковой панели               |
+| `searchQuery`     | `String`         | Текст поиска пользователей/каналов    |
 
 ## Маршрутизация
 

@@ -251,6 +251,7 @@ const app = createApp({
 
         return {
             user,
+            users,
             messages,
             activeChat,
             loadingMessages,

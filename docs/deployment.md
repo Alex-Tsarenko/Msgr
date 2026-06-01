@@ -10,7 +10,7 @@
 
 ## Переменные окружения
 
-Создайте файл `.env` в директории `server/`:
+Создайте файл `.env` в директории `backend/`:
 
 ```env
 # База данных
@@ -26,7 +26,7 @@ HOST=0.0.0.0
 
 # Сессии
 SESSION_SECRET=your_secret_key
-SESSION_MAX_AGE=86400000
+SESSION_MAX_AGE=86400
 
 # Окружение
 NODE_ENV=production
@@ -47,7 +47,7 @@ psql -U postgres -d msgr -f init.sql
 ### 2. Установка зависимостей
 
 ```bash
-cd server
+cd backend
 npm install
 ```
 
@@ -64,7 +64,7 @@ npm run start:dev
 ### 1. Сборка и запуск
 
 ```bash
-cd server
+cd backend
 npm install --production
 npm start
 ```
@@ -79,8 +79,8 @@ After=network.target postgresql.service
 [Service]
 Type=simple
 User=msgr
-WorkingDirectory=/opt/msgr/server
-EnvironmentFile=/opt/msgr/server/.env
+WorkingDirectory=/opt/msgr/backend
+EnvironmentFile=/opt/msgr/backend/.env
 ExecStart=/usr/bin/node dist/main.js
 Restart=on-failure
 RestartSec=5
@@ -129,10 +129,10 @@ FROM node:18-alpine
 
 WORKDIR /app
 
-COPY server/package*.json ./
+COPY backend/package*.json ./
 RUN npm ci --production
 
-COPY server/ .
+COPY backend/ .
 
 EXPOSE 3000
 
@@ -182,9 +182,9 @@ docker-compose up -d
 ## Проверка работоспособности
 
 ```bash
-# Проверка статуса сервера
-curl http://localhost:3000/api/health
-
 # Проверка подключения к БД
 psql -U postgres -d msgr -c "SELECT 1"
+
+# Проверка статуса сервера (получение списка каналов)
+curl -v http://localhost:3000/api/channels
 ```
