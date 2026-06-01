@@ -224,6 +224,29 @@ const app = createApp({
             }
         }
 
+        // --- Forward ---
+        async function forwardMessage({ fromId, fromType, targetId, targetType }) {
+            try {
+                let msg;
+                if (targetType === 'channel') {
+                    msg = await Api.forwardToChannel(targetId, fromId, fromType);
+                } else {
+                    msg = await Api.forwardToChat(targetId, fromId, fromType);
+                }
+                if (activeChat.value) {
+                    const isSameTarget =
+                        (targetType === 'channel' && activeChat.value.type === 'channel' && activeChat.value.id === targetId) ||
+                        (targetType === 'direct' && activeChat.value.type === 'direct' && activeChat.value.id === targetId);
+                    if (isSameTarget && msg) {
+                        const exists = messages.value.some(m => m.id === msg.id);
+                        if (!exists) messages.value.push(msg);
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to forward message:', e);
+            }
+        }
+
         // --- SSE handler ---
         function handleNewMessage(msg) {
             if (activeChat.value) {
@@ -277,6 +300,8 @@ const app = createApp({
             searchQuery,
             sidebarItems,
             searchResults,
+            chats,
+            channels,
             showNewChannel,
             newChannelName,
             onLogin,
@@ -286,6 +311,7 @@ const app = createApp({
             selectSearchResult,
             goBack,
             sendMessage,
+            forwardMessage,
             deleteActiveChat,
             formatTime,
             isActive,
@@ -385,8 +411,11 @@ const app = createApp({
                     :messages="messages"
                     :current-user="user"
                     :users="users"
+                    :chats="chats"
+                    :channels="channels"
                     :loading-messages="loadingMessages"
                     @send="sendMessage"
+                    @forward="forwardMessage"
                     @back="goBack"
                     @delete="deleteActiveChat"
                 />

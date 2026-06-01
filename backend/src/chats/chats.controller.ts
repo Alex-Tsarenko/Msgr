@@ -3,6 +3,7 @@ import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChatsService } from './chats.service';
 import { EventsService } from '../events/events.service';
+import { MessagesService } from '../messages/messages.service';
 
 @Controller('api/chats')
 @UseGuards(AuthGuard)
@@ -10,6 +11,7 @@ export class ChatsController {
   constructor(
     private chatsService: ChatsService,
     private eventsService: EventsService,
+    private messagesService: MessagesService,
   ) {}
 
   @Get()
@@ -58,6 +60,33 @@ export class ChatsController {
     const user = (req as any).user;
     const id = parseInt(chatId, 10);
     const message = await this.chatsService.sendMessage(id, user.id, body.text);
+
+    const participantIds = await this.chatsService.getParticipantIds(id);
+    const recipients = participantIds.filter((pid) => pid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'new_message', message);
+
+    return message;
+  }
+
+  @Post(':chatId/messages/forward')
+  @HttpCode(HttpStatus.CREATED)
+  async forwardMessage(
+    @Req() req: FastifyRequest,
+    @Param('chatId') chatId: string,
+    @Body() body: { fromId: number; fromType: 'chat' | 'channel' },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(chatId, 10);
+
+    const original = await this.messagesService.findById(body.fromId, body.fromType);
+
+    const message = await this.chatsService.sendMessage(
+      id,
+      user.id,
+      original.text,
+      body.fromId,
+      body.fromType,
+    );
 
     const participantIds = await this.chatsService.getParticipantIds(id);
     const recipients = participantIds.filter((pid) => pid !== user.id);

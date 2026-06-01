@@ -69,7 +69,8 @@ export class ChannelsService {
 
   async getMessages(channelId: number, limit: number, offset: number) {
     const result = await this.db.query(
-      `SELECT id, channel_id AS "channelId", sender_id AS "senderId", text, created_at AS "createdAt"
+      `SELECT id, channel_id AS "channelId", sender_id AS "senderId", text, created_at AS "createdAt",
+              forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"
        FROM channel_messages
        WHERE channel_id = $1
        ORDER BY created_at ASC
@@ -79,12 +80,19 @@ export class ChannelsService {
     return result.rows;
   }
 
-  async sendMessage(channelId: number, senderId: number, text: string) {
+  async sendMessage(
+    channelId: number,
+    senderId: number,
+    text: string,
+    forwardedFromId?: number,
+    forwardedFromType?: string,
+  ) {
     const result = await this.db.query(
-      `INSERT INTO channel_messages (channel_id, sender_id, text)
-       VALUES ($1, $2, $3)
-       RETURNING id, channel_id AS "channelId", sender_id AS "senderId", text, created_at AS "createdAt"`,
-      [channelId, senderId, text],
+      `INSERT INTO channel_messages (channel_id, sender_id, text, forwarded_from_id, forwarded_from_type)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, channel_id AS "channelId", sender_id AS "senderId", text, created_at AS "createdAt",
+                 forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"`,
+      [channelId, senderId, text, forwardedFromId || null, forwardedFromType || null],
     );
     return result.rows[0];
   }

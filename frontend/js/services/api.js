@@ -76,4 +76,15 @@ const Api = {
     sendChannelMessage(channelId, text) {
         return this.request('POST', `/api/channels/${channelId}/messages`, { text });
     },
+
+    // --- Messages ---
+    getMessage(id, type = 'chat') {
+        return this.request('GET', `/api/messages/${id}?type=${type}`);
+    },
+    forwardToChat(chatId, fromId, fromType) {
+        return this.request('POST', `/api/chats/${chatId}/messages/forward`, { fromId, fromType });
+    },
+    forwardToChannel(channelId, fromId, fromType) {
+        return this.request('POST', `/api/channels/${channelId}/messages/forward`, { fromId, fromType });
+    },
 };

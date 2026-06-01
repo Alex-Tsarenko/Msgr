@@ -3,6 +3,7 @@ import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChannelsService } from './channels.service';
 import { EventsService } from '../events/events.service';
+import { MessagesService } from '../messages/messages.service';
 
 @Controller('api/channels')
 @UseGuards(AuthGuard)
@@ -10,6 +11,7 @@ export class ChannelsController {
   constructor(
     private channelsService: ChannelsService,
     private eventsService: EventsService,
+    private messagesService: MessagesService,
   ) {}
 
   @Get()
@@ -62,6 +64,33 @@ export class ChannelsController {
     const user = (req as any).user;
     const id = parseInt(channelId, 10);
     const message = await this.channelsService.sendMessage(id, user.id, body.text);
+
+    const memberIds = await this.channelsService.getMemberIds(id);
+    const recipients = memberIds.filter((mid) => mid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'new_message', message);
+
+    return message;
+  }
+
+  @Post(':channelId/messages/forward')
+  @HttpCode(HttpStatus.CREATED)
+  async forwardMessage(
+    @Req() req: FastifyRequest,
+    @Param('channelId') channelId: string,
+    @Body() body: { fromId: number; fromType: 'chat' | 'channel' },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(channelId, 10);
+
+    const original = await this.messagesService.findById(body.fromId, body.fromType);
+
+    const message = await this.channelsService.sendMessage(
+      id,
+      user.id,
+      original.text,
+      body.fromId,
+      body.fromType,
+    );
 
     const memberIds = await this.channelsService.getMemberIds(id);
     const recipients = memberIds.filter((mid) => mid !== user.id);

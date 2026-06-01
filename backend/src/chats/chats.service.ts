@@ -73,7 +73,8 @@ export class ChatsService {
     }
 
     const result = await this.db.query(
-      `SELECT id, chat_id AS "chatId", sender_id AS "senderId", text, created_at AS "createdAt"
+      `SELECT id, chat_id AS "chatId", sender_id AS "senderId", text, created_at AS "createdAt",
+              forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"
        FROM messages
        WHERE chat_id = $1
        ORDER BY created_at ASC
@@ -83,12 +84,19 @@ export class ChatsService {
     return result.rows;
   }
 
-  async sendMessage(chatId: number, senderId: number, text: string) {
+  async sendMessage(
+    chatId: number,
+    senderId: number,
+    text: string,
+    forwardedFromId?: number,
+    forwardedFromType?: string,
+  ) {
     const result = await this.db.query(
-      `INSERT INTO messages (chat_id, sender_id, text)
-       VALUES ($1, $2, $3)
-       RETURNING id, chat_id AS "chatId", sender_id AS "senderId", text, created_at AS "createdAt"`,
-      [chatId, senderId, text],
+      `INSERT INTO messages (chat_id, sender_id, text, forwarded_from_id, forwarded_from_type)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, chat_id AS "chatId", sender_id AS "senderId", text, created_at AS "createdAt",
+                 forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"`,
+      [chatId, senderId, text, forwardedFromId || null, forwardedFromType || null],
     );
     return result.rows[0];
   }

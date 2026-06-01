@@ -40,13 +40,73 @@ const ChatWindow = {
                         :key="msg.id"
                         class="message"
                         :class="{ 'message-own': msg.senderId === currentUser.id }"
+                        @mouseenter="hoveredMsg = msg.id"
+                        @mouseleave="hoveredMsg = null"
                     >
                         <div class="message-bubble">
+                            <div v-if="msg.forwardedFromId" class="forwarded-header">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
+                                </svg>
+                                <span>Переслано</span>
+                            </div>
                             <span v-if="chat.type === 'channel' && msg.senderId !== currentUser.id" class="message-author">
                                 {{ getSenderName(msg.senderId) }}
                             </span>
                             <span class="message-text">{{ msg.text }}</span>
                             <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
+                        </div>
+                        <button
+                            v-if="hoveredMsg === msg.id"
+                            class="msg-action-btn"
+                            @click.stop="openMsgMenu(msg, $event)"
+                            title="Действия"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="msgMenu" class="msg-context-menu" :style="{ top: msgMenu.y + 'px', left: msgMenu.x + 'px' }">
+                    <div class="msg-context-item" @click="forwardMsg">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
+                        </svg>
+                        <span>Переслать</span>
+                    </div>
+                    <div class="msg-context-item" @click="copyLink">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                        </svg>
+                        <span>Копировать ссылку</span>
+                    </div>
+                </div>
+
+                <div v-if="showForwardModal" class="forward-modal-overlay" @click.self="showForwardModal = false">
+                    <div class="forward-modal">
+                        <div class="forward-modal-header">
+                            <span>Переслать в...</span>
+                            <button class="btn-icon" @click="showForwardModal = false">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                        <div class="forward-modal-list">
+                            <div
+                                v-for="target in forwardTargets"
+                                :key="target.id"
+                                class="chat-item"
+                                @click="doForward(target)"
+                            >
+                                <div class="chat-avatar" :class="{ 'channel-avatar': target.type === 'channel' }">
+                                    {{ target.type === 'channel' ? '#' : target.name.charAt(0).toUpperCase() }}
+                                </div>
+                                <div class="chat-item-body">
+                                    <span class="chat-item-name">{{ target.name }}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -55,10 +115,14 @@ const ChatWindow = {
             </template>
         </div>
     `,
-    props: ['chat', 'messages', 'currentUser', 'users', 'loadingMessages'],
-    emits: ['send', 'back', 'delete'],
+    props: ['chat', 'messages', 'currentUser', 'users', 'loadingMessages', 'chats', 'channels'],
+    emits: ['send', 'back', 'delete', 'forward'],
     setup(props, { emit }) {
         const messagesContainer = Vue.ref(null);
+        const hoveredMsg = Vue.ref(null);
+        const msgMenu = Vue.ref(null);
+        const selectedMsg = Vue.ref(null);
+        const showForwardModal = Vue.ref(false);
 
         const chatTitle = Vue.computed(() => {
             if (!props.chat) return '';
@@ -68,6 +132,30 @@ const ChatWindow = {
                 return other ? other.username : 'Чат';
             }
             return 'Чат';
+        });
+
+        const forwardTargets = Vue.computed(() => {
+            const targets = [];
+            if (props.chats) {
+                for (const c of props.chats) {
+                    const other = c.participants
+                        ? c.participants.find(p => p.id !== props.currentUser.id)
+                        : null;
+                    targets.push({
+                        id: c.id,
+                        type: 'direct',
+                        name: other ? other.username : 'Чат',
+                    });
+                }
+            }
+            if (props.channels) {
+                for (const ch of props.channels) {
+                    if (ch.joined) {
+                        targets.push({ id: ch.id, type: 'channel', name: ch.name });
+                    }
+                }
+            }
+            return targets;
         });
 
         function getSenderName(senderId) {
@@ -92,11 +180,67 @@ const ChatWindow = {
             emit('send', text);
         }
 
+        function openMsgMenu(msg, event) {
+            selectedMsg.value = msg;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const container = messagesContainer.value?.getBoundingClientRect() || { top: 0, left: 0 };
+            msgMenu.value = {
+                x: rect.left - container.left,
+                y: rect.bottom - container.top,
+            };
+        }
+
+        function closeMsgMenu() {
+            msgMenu.value = null;
+            selectedMsg.value = null;
+        }
+
+        function forwardMsg() {
+            showForwardModal.value = true;
+            msgMenu.value = null;
+        }
+
+        function copyLink() {
+            if (!selectedMsg.value || !props.chat) return;
+            const fromType = props.chat.type === 'channel' ? 'channel' : 'chat';
+            const link = `msgref:${fromType}:${selectedMsg.value.id}`;
+            navigator.clipboard.writeText(link).catch(() => {});
+            closeMsgMenu();
+        }
+
+        function doForward(target) {
+            if (!selectedMsg.value || !props.chat) return;
+            const fromType = props.chat.type === 'channel' ? 'channel' : 'chat';
+            emit('forward', {
+                fromId: selectedMsg.value.id,
+                fromType,
+                targetId: target.id,
+                targetType: target.type,
+            });
+            showForwardModal.value = false;
+            closeMsgMenu();
+        }
+
+        function handleClickOutside(e) {
+            if (msgMenu.value) closeMsgMenu();
+        }
+
         Vue.watch(() => props.messages, () => scrollToBottom(), { deep: true });
         Vue.watch(() => props.chat, () => scrollToBottom());
 
-        Vue.onMounted(() => scrollToBottom());
+        Vue.onMounted(() => {
+            scrollToBottom();
+            document.addEventListener('click', handleClickOutside);
+        });
 
-        return { messagesContainer, chatTitle, getSenderName, formatTime, sendMessage };
+        Vue.onUnmounted(() => {
+            document.removeEventListener('click', handleClickOutside);
+        });
+
+        return {
+            messagesContainer, chatTitle, getSenderName, formatTime, sendMessage,
+            hoveredMsg, msgMenu, selectedMsg, showForwardModal, forwardTargets,
+            openMsgMenu, forwardMsg, copyLink, doForward,
+        };
     },
 };

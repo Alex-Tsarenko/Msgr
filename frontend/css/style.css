@@ -497,6 +497,7 @@ a:hover { color: var(--accent-hover); }
 .message {
     display: flex;
     max-width: 75%;
+    position: relative;
 }
 
 .message-own {
@@ -543,6 +544,111 @@ a:hover { color: var(--accent-hover); }
 
 .message-own .message-time {
     color: rgba(255,255,255,.55);
+}
+
+/* ===== Forwarded Message ===== */
+.forwarded-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    font-size: 11px;
+    color: var(--accent-hover);
+    margin-bottom: 2px;
+}
+
+/* ===== Message Actions ===== */
+.msg-action-btn {
+    position: absolute;
+    top: 4px;
+    right: -28px;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: .7;
+    transition: opacity var(--transition);
+}
+
+.msg-action-btn:hover {
+    opacity: 1;
+    color: var(--text);
+}
+
+.message-own .msg-action-btn {
+    right: auto;
+    left: -28px;
+}
+
+/* ===== Context Menu ===== */
+.msg-context-menu {
+    position: absolute;
+    z-index: 100;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 4px 0;
+    min-width: 180px;
+}
+
+.msg-context-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+    transition: background var(--transition);
+}
+
+.msg-context-item:hover {
+    background: var(--bg-hover);
+}
+
+/* ===== Forward Modal ===== */
+.forward-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0,0,0,.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.forward-modal {
+    width: 340px;
+    max-height: 70vh;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+}
+
+.forward-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.forward-modal-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
 }
 
 /* ===== Message Input ===== */
