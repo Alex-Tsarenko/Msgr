@@ -29,9 +29,14 @@ export class ChannelsService {
     }
   }
 
-  async findAll() {
+  async findAll(userId: number) {
     const result = await this.db.query(
-      'SELECT id, name, owner_id AS "ownerId" FROM channels ORDER BY name',
+      `SELECT c.id, c.name, c.owner_id AS "ownerId",
+              CASE WHEN cm.user_id IS NOT NULL THEN true ELSE false END AS joined
+       FROM channels c
+       LEFT JOIN channel_members cm ON cm.channel_id = c.id AND cm.user_id = $1
+       ORDER BY c.name`,
+      [userId],
     );
     return result.rows;
   }
@@ -51,6 +56,7 @@ export class ChannelsService {
        ON CONFLICT DO NOTHING`,
       [channelId, userId],
     );
+    return { ok: true };
   }
 
   async leave(channelId: number, userId: number) {
@@ -58,6 +64,7 @@ export class ChannelsService {
       'DELETE FROM channel_members WHERE channel_id = $1 AND user_id = $2',
       [channelId, userId],
     );
+    return { ok: true };
   }
 
   async getMessages(channelId: number, limit: number, offset: number) {

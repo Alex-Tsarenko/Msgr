@@ -10,6 +10,7 @@ const app = createApp({
         const activeChat = ref(null);
         const loadingMessages = ref(false);
         const sidebarOpen = ref(true);
+        const searchQuery = ref('');
 
         // --- Auth ---
         async function onLogin(u) {
@@ -62,16 +63,107 @@ const app = createApp({
             }
         }
 
-        // --- Chat selection ---
+        // --- Sidebar items ---
+        function chatName(chat) {
+            if (!chat.participants || !user.value) return 'Чат';
+            const other = chat.participants.find(p => p.id !== user.value.id);
+            return other ? other.username : 'Чат';
+        }
+
+        const sidebarItems = computed(() => {
+            const items = [];
+            for (const chat of chats.value) {
+                items.push({
+                    id: 'chat-' + chat.id,
+                    rawId: chat.id,
+                    type: 'direct',
+                    name: chatName(chat),
+                    lastMessage: chat.lastMessage,
+                    data: chat,
+                });
+            }
+            for (const ch of channels.value) {
+                if (ch.joined) {
+                    items.push({
+                        id: 'channel-' + ch.id,
+                        rawId: ch.id,
+                        type: 'channel',
+                        name: ch.name,
+                        lastMessage: null,
+                        data: ch,
+                    });
+                }
+            }
+            return items;
+        });
+
+        const searchResults = computed(() => {
+            const q = searchQuery.value.trim().toLowerCase();
+            if (!q) return [];
+            const results = [];
+            // Match users (for new chats)
+            for (const u of users.value) {
+                if (u.id === user.value.id) continue;
+                if (u.username.toLowerCase().includes(q)) {
+                    results.push({ type: 'user', id: u.id, name: u.username });
+                }
+            }
+            // Match channels not yet joined
+            for (const ch of channels.value) {
+                if (!ch.joined && ch.name.toLowerCase().includes(q)) {
+                    results.push({ type: 'channel', id: ch.id, name: ch.name });
+                }
+            }
+            return results;
+        });
+
+        // --- Selection ---
         function selectChat(chat) {
             activeChat.value = { ...chat, type: 'direct' };
             loadMessages();
+            searchQuery.value = '';
             if (window.innerWidth < 768) sidebarOpen.value = false;
         }
 
         function selectChannel(ch) {
             activeChat.value = { ...ch, type: 'channel' };
             loadMessages();
+            searchQuery.value = '';
+            if (window.innerWidth < 768) sidebarOpen.value = false;
+        }
+
+        function selectItem(item) {
+            if (item.type === 'direct') {
+                selectChat(item.data);
+            } else {
+                selectChannel(item.data);
+            }
+        }
+
+        async function selectSearchResult(result) {
+            if (result.type === 'user') {
+                try {
+                    const chat = await Api.createChat(result.id);
+                    await loadData();
+                    activeChat.value = { ...chat, type: 'direct' };
+                    loadMessages();
+                } catch (e) {
+                    console.error('Failed to create chat:', e);
+                }
+            } else if (result.type === 'channel') {
+                try {
+                    await Api.joinChannel(result.id);
+                    await loadData();
+                    const ch = channels.value.find(c => c.id === result.id);
+                    if (ch) {
+                        activeChat.value = { ...ch, type: 'channel' };
+                        loadMessages();
+                    }
+                } catch (e) {
+                    console.error('Failed to join channel:', e);
+                }
+            }
+            searchQuery.value = '';
             if (window.innerWidth < 768) sidebarOpen.value = false;
         }
 
@@ -84,14 +176,17 @@ const app = createApp({
         async function deleteActiveChat() {
             if (!activeChat.value) return;
             try {
-                await Api.deleteChat(activeChat.value.id);
+                if (activeChat.value.type === 'channel') {
+                    await Api.leaveChannel(activeChat.value.id);
+                } else {
+                    await Api.deleteChat(activeChat.value.id);
+                }
                 activeChat.value = null;
                 messages.value = [];
                 sidebarOpen.value = true;
-                const c = await Api.getChats();
-                chats.value = c;
+                await loadData();
             } catch (e) {
-                console.error('Failed to delete chat:', e);
+                console.error('Failed to delete/leave:', e);
             }
         }
 
@@ -113,7 +208,6 @@ const app = createApp({
 
         // --- SSE handler ---
         function handleNewMessage(msg) {
-            // Update messages if same chat is open
             if (activeChat.value) {
                 const isSameChat =
                     (activeChat.value.type === 'direct' && msg.chatId === activeChat.value.id) ||
@@ -123,19 +217,23 @@ const app = createApp({
                     if (!exists) messages.value.push(msg);
                 }
             }
-            // Always refresh chat list to update lastMessage
             loadData();
         }
 
-        // --- Chat / Channel created ---
-        async function onChatCreated() {
-            const c = await Api.getChats();
-            chats.value = c;
+        // --- Helpers ---
+        function formatTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            const now = new Date();
+            if (d.toDateString() === now.toDateString()) {
+                return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            }
+            return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
         }
 
-        async function onChannelCreated() {
-            const ch = await Api.getChannels();
-            channels.value = ch;
+        function isActive(item) {
+            if (!activeChat.value) return false;
+            return activeChat.value.type === item.type && activeChat.value.id === item.rawId;
         }
 
         // --- Auto-login ---
@@ -153,22 +251,22 @@ const app = createApp({
 
         return {
             user,
-            chats,
-            channels,
-            users,
             messages,
             activeChat,
             loadingMessages,
             sidebarOpen,
+            searchQuery,
+            sidebarItems,
+            searchResults,
             onLogin,
             logout,
-            selectChat,
-            selectChannel,
+            selectItem,
+            selectSearchResult,
             goBack,
             sendMessage,
             deleteActiveChat,
-            onChatCreated,
-            onChannelCreated,
+            formatTime,
+            isActive,
         };
     },
     template: `
@@ -176,21 +274,55 @@ const app = createApp({
 
         <div v-else class="app-layout">
             <aside class="sidebar" :class="{ open: sidebarOpen }">
-                <div class="sidebar-content">
-                    <chat-list
-                        :chats="chats"
-                        :active-chat="activeChat"
-                        :current-user="user"
-                        :users="users"
-                        @select="selectChat"
-                        @created="onChatCreated"
+                <div class="sidebar-search">
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        class="search-input"
+                        placeholder="Поиск пользователей и каналов..."
                     />
-                    <channel-list
-                        :channels="channels"
-                        :active-chat="activeChat"
-                        @select="selectChannel"
-                        @created="onChannelCreated"
-                    />
+                </div>
+
+                <div v-if="searchQuery.trim()" class="sidebar-content">
+                    <div v-if="searchResults.length === 0" class="sidebar-empty">Ничего не найдено</div>
+                    <div
+                        v-for="r in searchResults"
+                        :key="r.type + '-' + r.id"
+                        class="chat-item"
+                        @click="selectSearchResult(r)"
+                    >
+                        <div class="chat-avatar" :class="{ 'channel-avatar': r.type === 'channel' }">
+                            {{ r.type === 'channel' ? '#' : r.name.charAt(0).toUpperCase() }}
+                        </div>
+                        <div class="chat-item-body">
+                            <div class="chat-item-top">
+                                <span class="chat-item-name">{{ r.name }}</span>
+                                <span class="chat-item-badge">{{ r.type === 'channel' ? 'канал' : 'пользователь' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else class="sidebar-content">
+                    <div v-if="sidebarItems.length === 0" class="sidebar-empty">Нет чатов</div>
+                    <div
+                        v-for="item in sidebarItems"
+                        :key="item.id"
+                        class="chat-item"
+                        :class="{ active: isActive(item) }"
+                        @click="selectItem(item)"
+                    >
+                        <div class="chat-avatar" :class="{ 'channel-avatar': item.type === 'channel' }">
+                            {{ item.type === 'channel' ? '#' : item.name.charAt(0).toUpperCase() }}
+                        </div>
+                        <div class="chat-item-body">
+                            <div class="chat-item-top">
+                                <span class="chat-item-name">{{ item.name }}</span>
+                                <span v-if="item.lastMessage" class="chat-item-time">{{ formatTime(item.lastMessage.createdAt) }}</span>
+                            </div>
+                            <p v-if="item.lastMessage" class="chat-item-last">{{ item.lastMessage.text }}</p>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="sidebar-header">
@@ -206,7 +338,6 @@ const app = createApp({
                         </svg>
                     </button>
                 </div>
-
             </aside>
 
             <main class="main-area">
@@ -226,8 +357,6 @@ const app = createApp({
 });
 
 app.component('login-form', LoginForm);
-app.component('chat-list', ChatList);
-app.component('channel-list', ChannelList);
 app.component('chat-window', ChatWindow);
 app.component('message-input', MessageInput);
 

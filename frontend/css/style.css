@@ -67,6 +67,12 @@ a:hover { color: var(--accent-hover); }
 }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
+.btn-secondary {
+    background: var(--bg-hover);
+    color: var(--text-muted);
+}
+.btn-secondary:hover:not(:disabled) { background: var(--bg-surface); color: var(--text-main); }
+
 .btn-block { width: 100%; }
 
 .btn-small {
@@ -216,25 +222,54 @@ a:hover { color: var(--accent-hover); }
     border-right: 1px solid var(--border);
 }
 
+.sidebar-search {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+    transition: border-color var(--transition);
+    box-sizing: border-box;
+}
+
+.search-input:focus {
+    border-color: var(--accent);
+}
+
+.search-input::placeholder {
+    color: var(--text-muted);
+}
+
 .sidebar-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 16px 8px;
+    padding: 12px 16px;
     background: var(--bg-hover);
-}
-
-.sidebar-title {
-    font-size: 18px;
-    font-weight: 700;
+    border-top: 1px solid var(--border);
 }
 
 .sidebar-user {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px 16px;
-    border-bottom: 1px solid var(--border);
+}
+
+.chat-item-badge {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-hover);
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
 }
 
 .sidebar-user-avatar {

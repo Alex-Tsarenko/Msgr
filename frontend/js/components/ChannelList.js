@@ -28,19 +28,29 @@ const ChannelList = {
                 :key="ch.id"
                 class="chat-item"
                 :class="{ active: activeChat && activeChat.id === ch.id && activeChat.type === 'channel' }"
-                @click="$emit('select', ch)"
+                @click="ch.joined ? $emit('select', ch) : null"
             >
                 <div class="chat-avatar channel-avatar">#</div>
                 <div class="chat-item-body">
                     <div class="chat-item-top">
                         <span class="chat-item-name">{{ ch.name }}</span>
+                        <button
+                            v-if="!ch.joined"
+                            class="btn btn-small btn-primary"
+                            @click.stop="joinChannel(ch)"
+                        >Подписаться</button>
+                        <button
+                            v-else
+                            class="btn btn-small btn-secondary"
+                            @click.stop="leaveChannel(ch)"
+                        >Отписаться</button>
                     </div>
                 </div>
             </div>
         </div>
     `,
     props: ['channels', 'activeChat'],
-    emits: ['select', 'created'],
+    emits: ['select', 'created', 'updated'],
     setup(props, { emit }) {
         const showNewChannel = Vue.ref(false);
         const channelName = Vue.ref('');
@@ -49,15 +59,33 @@ const ChannelList = {
             const name = channelName.value.trim();
             if (!name) return;
             try {
-                const ch = await Api.createChannel(name);
+                await Api.createChannel(name);
                 channelName.value = '';
                 showNewChannel.value = false;
-                emit('created', ch);
+                emit('created');
             } catch (e) {
                 console.error('Failed to create channel:', e);
             }
         }
 
-        return { showNewChannel, channelName, createChannel };
+        async function joinChannel(ch) {
+            try {
+                await Api.joinChannel(ch.id);
+                emit('updated');
+            } catch (e) {
+                console.error('Failed to join channel:', e);
+            }
+        }
+
+        async function leaveChannel(ch) {
+            try {
+                await Api.leaveChannel(ch.id);
+                emit('updated');
+            } catch (e) {
+                console.error('Failed to leave channel:', e);
+            }
+        }
+
+        return { showNewChannel, channelName, createChannel, joinChannel, leaveChannel };
     },
 };

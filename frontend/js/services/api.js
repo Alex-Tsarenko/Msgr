@@ -3,9 +3,12 @@ const Api = {
         const options = {
             method,
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {},
         };
-        if (body) options.body = JSON.stringify(body);
+        if (body) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
 
         const response = await fetch(url, options);
         if (!response.ok) {

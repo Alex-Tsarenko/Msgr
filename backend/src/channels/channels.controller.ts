@@ -13,8 +13,9 @@ export class ChannelsController {
   ) {}
 
   @Get()
-  findAll() {
-    return this.channelsService.findAll();
+  findAll(@Req() req: FastifyRequest) {
+    const user = (req as any).user;
+    return this.channelsService.findAll(user.id);
   }
 
   @Post()
