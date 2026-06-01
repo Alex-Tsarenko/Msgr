@@ -22,6 +22,19 @@ psql -d msgr -f init.sql
 npm install
 ```
 
+## Миграции
+
+```bash
+cd backend
+npm run migrate          # применить все новые миграции
+npm run migrate:status   # показать текущую версию БД
+```
+
+Новые миграции добавляются в `backend/migrations/` с нумерацией `NNN_name.sql`.  
+Версия хранится в таблице `schema_migrations`.
+
+## Разработка
+
 Для разработки с hot-reload:
 ```bash
 npm run start:dev

@@ -11,6 +11,8 @@ const app = createApp({
         const loadingMessages = ref(false);
         const sidebarOpen = ref(true);
         const searchQuery = ref('');
+        const showNewChannel = ref(false);
+        const newChannelName = ref('');
 
         // --- Auth ---
         async function onLogin(u) {
@@ -190,6 +192,22 @@ const app = createApp({
             }
         }
 
+        // --- Channel creation ---
+        async function createChannel() {
+            const name = newChannelName.value.trim();
+            if (!name) return;
+            try {
+                const channel = await Api.createChannel(name);
+                newChannelName.value = '';
+                showNewChannel.value = false;
+                await loadData();
+                activeChat.value = { ...channel, type: 'channel', joined: true };
+                loadMessages();
+            } catch (e) {
+                console.error('Failed to create channel:', e);
+            }
+        }
+
         // --- Sending ---
         async function sendMessage(text) {
             if (!activeChat.value) return;
@@ -259,8 +277,11 @@ const app = createApp({
             searchQuery,
             sidebarItems,
             searchResults,
+            showNewChannel,
+            newChannelName,
             onLogin,
             logout,
+            createChannel,
             selectItem,
             selectSearchResult,
             goBack,
@@ -276,12 +297,29 @@ const app = createApp({
         <div v-else class="app-layout">
             <aside class="sidebar" :class="{ open: sidebarOpen }">
                 <div class="sidebar-search">
-                    <input
-                        v-model="searchQuery"
-                        type="text"
-                        class="search-input"
-                        placeholder="Поиск пользователей и каналов..."
-                    />
+                    <div style="display:flex;gap:8px">
+                        <input
+                            v-model="searchQuery"
+                            type="text"
+                            class="search-input"
+                            placeholder="Поиск пользователей и каналов..."
+                        />
+                        <button class="btn-icon" @click="showNewChannel = !showNewChannel" title="Создать канал">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div v-if="showNewChannel" class="new-chat-panel" style="margin-top:8px">
+                        <input
+                            v-model="newChannelName"
+                            type="text"
+                            class="input-channel-name"
+                            placeholder="Название канала"
+                            @keydown.enter="createChannel"
+                        />
+                        <button class="btn btn-small btn-primary" @click="createChannel" :disabled="!newChannelName.trim()">Создать</button>
+                    </div>
                 </div>
 
                 <div v-if="searchQuery.trim()" class="sidebar-content">
