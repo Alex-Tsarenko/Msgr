@@ -496,12 +496,14 @@ a:hover { color: var(--accent-hover); }
 
 .message {
     display: flex;
+    align-items: center;
+    gap: 4px;
     max-width: 75%;
-    position: relative;
 }
 
 .message-own {
     align-self: flex-end;
+    flex-direction: row-reverse;
 }
 
 .message-bubble {
@@ -559,31 +561,24 @@ a:hover { color: var(--accent-hover); }
 
 /* ===== Message Actions ===== */
 .msg-action-btn {
-    position: absolute;
-    top: 4px;
-    right: -28px;
     width: 24px;
     height: 24px;
-    border: 1px solid var(--border);
+    border: none;
     border-radius: var(--radius);
-    background: var(--bg-surface);
+    background: transparent;
     color: var(--text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: .7;
-    transition: opacity var(--transition);
+    flex-shrink: 0;
+    opacity: .6;
+    transition: opacity var(--transition), color var(--transition);
 }
 
 .msg-action-btn:hover {
     opacity: 1;
     color: var(--text);
-}
-
-.message-own .msg-action-btn {
-    right: auto;
-    left: -28px;
 }
 
 /* ===== Context Menu ===== */

@@ -57,13 +57,13 @@ const ChatWindow = {
                             <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
                         </div>
                         <button
-                            v-if="hoveredMsg === msg.id"
+                            v-show="hoveredMsg === msg.id"
                             class="msg-action-btn"
                             @click.stop="openMsgMenu(msg, $event)"
-                            title="Действия"
+                            title="Переслать"
                         >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
                             </svg>
                         </button>
                     </div>
