@@ -41,13 +41,26 @@ const ChatWindow = {
                         v-for="msg in messages"
                         :key="msg.id"
                         class="message"
-                        :class="{ 'message-own': msg.senderId === currentUser.id }"
+                        :class="{ 'message-own': msg.senderId === currentUser.id && chat.type !== 'channel' }"
                         @mouseenter="hoveredMsg = msg.id"
                         @mouseleave="hoveredMsg = null"
                     >
-                        <div v-if="msg.senderId !== currentUser.id" class="message-avatar">
-                            <img v-if="getSenderAvatar(msg.senderId)" :src="getSenderAvatar(msg.senderId)" class="avatar-img" />
-                            <span v-else>{{ getSenderName(msg.senderId).charAt(0).toUpperCase() }}</span>
+                        <div class="message-header">
+                            <div class="message-avatar">
+                                <img v-if="getSenderAvatar(msg.senderId)" :src="getSenderAvatar(msg.senderId)" class="avatar-img" />
+                                <span v-else>{{ getSenderName(msg.senderId).charAt(0).toUpperCase() }}</span>
+                            </div>
+                            <span class="message-author">{{ getSenderName(msg.senderId) }}</span>
+                            <button
+                                v-show="hoveredMsg === msg.id"
+                                class="msg-action-btn"
+                                @click.stop="openMsgMenu(msg, $event)"
+                                title="Переслать"
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
+                                </svg>
+                            </button>
                         </div>
                         <div class="message-bubble">
                             <div v-if="msg.forwardedFromId" class="forwarded-header">
@@ -56,22 +69,9 @@ const ChatWindow = {
                                 </svg>
                                 <span>Переслано</span>
                             </div>
-                            <span v-if="chat.type === 'channel' && msg.senderId !== currentUser.id" class="message-author">
-                                {{ getSenderName(msg.senderId) }}
-                            </span>
                             <span class="message-text">{{ msg.text }}</span>
                             <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
                         </div>
-                        <button
-                            v-show="hoveredMsg === msg.id"
-                            class="msg-action-btn"
-                            @click.stop="openMsgMenu(msg, $event)"
-                            title="Переслать"
-                        >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
-                            </svg>
-                        </button>
                     </div>
                 </div>
 

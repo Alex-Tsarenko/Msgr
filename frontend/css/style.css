@@ -485,7 +485,7 @@ a:hover { color: var(--accent-hover); }
     padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 12px;
 }
 
 .chat-loading {
@@ -496,14 +496,23 @@ a:hover { color: var(--accent-hover); }
 
 .message {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 4px;
     max-width: 75%;
 }
 
+.message-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .message-own {
-    align-self: flex-end;
-    flex-direction: row-reverse;
+    /* No right alignment - using margin instead */
+}
+
+.message-own-margin {
+    margin-left: 40px;
 }
 
 .message-avatar {
@@ -518,7 +527,7 @@ a:hover { color: var(--accent-hover); }
     font-size: 12px;
     font-weight: 600;
     flex-shrink: 0;
-    align-self: flex-end;
+    align-self: flex-start;
     overflow: hidden;
 }
 
@@ -540,8 +549,7 @@ a:hover { color: var(--accent-hover); }
 }
 
 .message-author {
-    display: block;
-    width: 100%;
+    display: inline;
     font-size: 12px;
     font-weight: 600;
     color: var(--accent-hover);
