@@ -222,6 +222,18 @@ a:hover { color: var(--accent-hover); }
     border-right: 1px solid var(--border);
 }
 
+.resize-handle {
+    width: 4px;
+    cursor: col-resize;
+    background: transparent;
+    transition: background var(--transition);
+    flex-shrink: 0;
+}
+
+.resize-handle:hover {
+    background: var(--accent);
+}
+
 .sidebar-search {
     padding: 12px;
     border-bottom: 1px solid var(--border);

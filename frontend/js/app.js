@@ -332,6 +332,25 @@ const app = createApp({
             } catch (_) {}
         });
 
+        const sidebarWidth = ref(parseInt(localStorage.getItem('sidebarWidth')) || 300);
+
+        function startResize(e) {
+            e.preventDefault();
+            const startX = e.clientX;
+            const startWidth = sidebarWidth.value;
+            function onMouseMove(ev) {
+                const newWidth = startWidth + (ev.clientX - startX);
+                sidebarWidth.value = Math.max(200, Math.min(600, newWidth));
+            }
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                localStorage.setItem('sidebarWidth', sidebarWidth.value);
+            }
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
         return {
             user,
             users,
@@ -339,6 +358,7 @@ const app = createApp({
             activeChat,
             loadingMessages,
             sidebarOpen,
+            sidebarWidth,
             searchQuery,
             sidebarItems,
             searchResults,
@@ -359,13 +379,14 @@ const app = createApp({
             uploadChannelAvatar,
             formatTime,
             isActive,
+            startResize,
         };
     },
     template: `
         <login-form v-if="!user" @login="onLogin" />
 
         <div v-else class="app-layout">
-            <aside class="sidebar" :class="{ open: sidebarOpen }">
+            <aside class="sidebar" :class="{ open: sidebarOpen }" :style="{ width: sidebarWidth + 'px', minWidth: sidebarWidth + 'px' }">
                 <div class="sidebar-search">
                     <div style="display:flex;gap:8px">
                         <input
@@ -453,6 +474,8 @@ const app = createApp({
                     </button>
                 </div>
             </aside>
+
+            <div class="resize-handle" @mousedown="startResize"></div>
 
             <main class="main-area">
                 <chat-window
