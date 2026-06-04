@@ -18,7 +18,7 @@
     --text-dim:      #a1a1aa;
     --accent:        #6366f1;
     --accent-hover:  #818cf8;
-    --accent-dim:    #4f46e5;
+    --accent-dim:    #4f46e588;
     --border:        #27272a;
     --danger:        #ef4444;
     --success:       #22c55e;
@@ -533,7 +533,7 @@ a:hover { color: var(--accent-hover); }
 
 .message-bubble {
     padding: 8px 12px;
-    border-radius: 16px;
+    border-radius: 10px;
     background: var(--bg-surface);
     border: 1px solid var(--border);
     display: inline-flex;
@@ -564,7 +564,7 @@ a:hover { color: var(--accent-hover); }
     font-size: 6px;
     color: rgba(255,255,255,.45);
     margin-left: auto;
-    align-self: flex-end;
+    align-self: flex-start;
     flex-shrink: 0;
 }
 
