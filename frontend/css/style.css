@@ -740,11 +740,13 @@ a:hover { color: var(--accent-hover); }
 }
 
 /* ===== Scrollbar ===== */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 11px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--text-muted);
     border-radius: 3px;
+    border-right: 5px solid transparent;
+    background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
