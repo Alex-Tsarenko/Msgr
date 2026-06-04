@@ -77,6 +77,32 @@ const Api = {
         return this.request('POST', `/api/channels/${channelId}/messages`, { text });
     },
 
+    // --- Avatars ---
+    uploadUserAvatar(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        return fetch('/api/users/me/avatar', {
+            method: 'POST',
+            credentials: 'include',
+            body: formData,
+        }).then(r => {
+            if (!r.ok) throw new Error(r.statusText);
+            return r.json();
+        });
+    },
+    uploadChannelAvatar(channelId, file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        return fetch(`/api/channels/${channelId}/avatar`, {
+            method: 'POST',
+            credentials: 'include',
+            body: formData,
+        }).then(r => {
+            if (!r.ok) throw new Error(r.statusText);
+            return r.json();
+        });
+    },
+
     // --- Messages ---
     getMessage(id, type = 'chat') {
         return this.request('GET', `/api/messages/${id}?type=${type}`);

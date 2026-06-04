@@ -1,8 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import fastifyCookie from '@fastify/cookie';
+import fastifyMultipart from '@fastify/multipart';
 import { join } from 'path';
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, mkdirSync } from 'fs';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -17,6 +18,10 @@ async function bootstrap() {
     secret: process.env.SESSION_SECRET || 'default_secret',
   });
 
+  await app.register(fastifyMultipart, {
+    limits: { fileSize: 5 * 1024 * 1024 },
+  });
+
   const staticRoot = join(__dirname, '..', '..', 'frontend');
   console.log('[Static] root:', staticRoot);
   console.log('[Static] exists:', existsSync(staticRoot));
@@ -26,6 +31,16 @@ async function bootstrap() {
 
   app.useStaticAssets({
     root: staticRoot,
+  });
+
+  const uploadsRoot = join(__dirname, '..', '..', 'uploads');
+  if (!existsSync(uploadsRoot)) {
+    mkdirSync(uploadsRoot, { recursive: true });
+  }
+  app.useStaticAssets({
+    root: uploadsRoot,
+    prefix: '/uploads/',
+    decorateReply: false,
   });
 
   const port = parseInt(process.env.PORT || '3000', 10);

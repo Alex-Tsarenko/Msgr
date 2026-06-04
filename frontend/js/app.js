@@ -20,6 +20,7 @@ const app = createApp({
             await loadData();
             SSE.connect();
             SSE.on('new_message', handleNewMessage);
+            SSE.on('user_updated', handleUserUpdated);
         }
 
         async function logout() {
@@ -75,13 +76,16 @@ const app = createApp({
         const sidebarItems = computed(() => {
             const items = [];
             for (const chat of chats.value) {
+                const other = chat.participants
+                    ? chat.participants.find(p => p.id !== user.value.id)
+                    : null;
                 items.push({
                     id: 'chat-' + chat.id,
                     rawId: chat.id,
                     type: 'direct',
                     name: chatName(chat),
                     lastMessage: chat.lastMessage,
-                    data: chat,
+                    data: { ...chat, avatarUrl: other?.avatarUrl || null },
                 });
             }
             for (const ch of channels.value) {
@@ -247,7 +251,18 @@ const app = createApp({
             }
         }
 
-        // --- SSE handler ---
+        // --- SSE handlers ---
+        function handleUserUpdated(updatedUser) {
+            const idx = users.value.findIndex(u => u.id === updatedUser.id);
+            if (idx !== -1) {
+                users.value[idx] = { ...users.value[idx], ...updatedUser };
+            }
+            if (user.value && user.value.id === updatedUser.id) {
+                user.value = { ...user.value, ...updatedUser };
+            }
+            loadData();
+        }
+
         function handleNewMessage(msg) {
             if (activeChat.value) {
                 const isSameChat =
@@ -259,6 +274,32 @@ const app = createApp({
                 }
             }
             loadData();
+        }
+
+        // --- Avatars ---
+        async function uploadUserAvatar(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const updated = await Api.uploadUserAvatar(file);
+                user.value = updated;
+                await loadData();
+            } catch (e) {
+                console.error('Failed to upload avatar:', e);
+            }
+            event.target.value = '';
+        }
+
+        async function uploadChannelAvatar(event) {
+            const file = event.target.files[0];
+            if (!file || !activeChat.value || activeChat.value.type !== 'channel') return;
+            try {
+                await Api.uploadChannelAvatar(activeChat.value.id, file);
+                await loadData();
+            } catch (e) {
+                console.error('Failed to upload channel avatar:', e);
+            }
+            event.target.value = '';
         }
 
         // --- Helpers ---
@@ -286,6 +327,7 @@ const app = createApp({
                     await loadData();
                     SSE.connect();
                     SSE.on('new_message', handleNewMessage);
+                    SSE.on('user_updated', handleUserUpdated);
                 }
             } catch (_) {}
         });
@@ -313,6 +355,8 @@ const app = createApp({
             sendMessage,
             forwardMessage,
             deleteActiveChat,
+            uploadUserAvatar,
+            uploadChannelAvatar,
             formatTime,
             isActive,
         };
@@ -378,7 +422,8 @@ const app = createApp({
                         @click="selectItem(item)"
                     >
                         <div class="chat-avatar" :class="{ 'channel-avatar': item.type === 'channel' }">
-                            {{ item.type === 'channel' ? '#' : item.name.charAt(0).toUpperCase() }}
+                            <img v-if="item.data.avatarUrl" :src="item.data.avatarUrl" class="avatar-img" />
+                            <span v-else>{{ item.type === 'channel' ? '#' : item.name.charAt(0).toUpperCase() }}</span>
                         </div>
                         <div class="chat-item-body">
                             <div class="chat-item-top">
@@ -392,7 +437,11 @@ const app = createApp({
 
                 <div class="sidebar-header">
                     <div class="sidebar-user">
-                        <div class="sidebar-user-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
+                        <label class="sidebar-user-avatar avatar-upload" title="Изменить аватар">
+                            <img v-if="user.avatarUrl" :src="user.avatarUrl" class="avatar-img" />
+                            <span v-else>{{ user.username.charAt(0).toUpperCase() }}</span>
+                            <input type="file" accept="image/*" hidden @change="uploadUserAvatar" />
+                        </label>
                         <span class="sidebar-user-name">{{ user.username }}</span>
                     </div>
                     <button class="btn-icon btn-logout" @click="logout" title="Выйти">
@@ -418,6 +467,7 @@ const app = createApp({
                     @forward="forwardMessage"
                     @back="goBack"
                     @delete="deleteActiveChat"
+                    @upload-channel-avatar="uploadChannelAvatar"
                 />
             </main>
         </div>

@@ -10,7 +10,7 @@ export class ChannelsService {
       const result = await this.db.query(
         `INSERT INTO channels (name, owner_id)
          VALUES ($1, $2)
-         RETURNING id, name, owner_id AS "ownerId"`,
+         RETURNING id, name, owner_id AS "ownerId", avatar_url AS "avatarUrl"`,
         [name, ownerId],
       );
       const channel = result.rows[0];
@@ -31,7 +31,7 @@ export class ChannelsService {
 
   async findAll(userId: number) {
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.owner_id AS "ownerId",
+      `SELECT c.id, c.name, c.owner_id AS "ownerId", c.avatar_url AS "avatarUrl",
               CASE WHEN cm.user_id IS NOT NULL THEN true ELSE false END AS joined
        FROM channels c
        LEFT JOIN channel_members cm ON cm.channel_id = c.id AND cm.user_id = $1
@@ -94,6 +94,17 @@ export class ChannelsService {
                  forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"`,
       [channelId, senderId, text, forwardedFromId || null, forwardedFromType || null],
     );
+    return result.rows[0];
+  }
+
+  async updateAvatar(channelId: number, avatarUrl: string) {
+    const result = await this.db.query(
+      'UPDATE channels SET avatar_url = $1 WHERE id = $2 RETURNING id, name, owner_id AS "ownerId", avatar_url AS "avatarUrl"',
+      [avatarUrl, channelId],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException('Channel not found');
+    }
     return result.rows[0];
   }
 

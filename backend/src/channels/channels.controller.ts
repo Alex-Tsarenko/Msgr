@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChannelsService } from './channels.service';
 import { EventsService } from '../events/events.service';
 import { MessagesService } from '../messages/messages.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 @Controller('api/channels')
 @UseGuards(AuthGuard)
@@ -12,6 +13,7 @@ export class ChannelsController {
     private channelsService: ChannelsService,
     private eventsService: EventsService,
     private messagesService: MessagesService,
+    private uploadsService: UploadsService,
   ) {}
 
   @Get()
@@ -70,6 +72,21 @@ export class ChannelsController {
     this.eventsService.sendToUsers(recipients, 'new_message', message);
 
     return message;
+  }
+
+  @Post(':id/avatar')
+  @HttpCode(HttpStatus.OK)
+  async uploadAvatar(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const file = await (req as any).file();
+    if (!file) {
+      throw new BadRequestException('No file uploaded');
+    }
+
+    const buffer = await file.toBuffer();
+    const avatarUrl = await this.uploadsService.saveAvatar(buffer, file.filename, 'channels');
+    const updated = await this.channelsService.updateAvatar(parseInt(id, 10), avatarUrl);
+
+    return updated;
   }
 
   @Post(':channelId/messages/forward')

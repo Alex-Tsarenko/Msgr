@@ -35,7 +35,7 @@ export class ChatsService {
   async findAllForUser(userId: number) {
     const result = await this.db.query(
       `SELECT c.id, c.type,
-              json_agg(json_build_object('id', u.id, 'username', u.username)) AS participants
+              json_agg(json_build_object('id', u.id, 'username', u.username, 'avatarUrl', u.avatar_url)) AS participants
        FROM chats c
        JOIN chat_participants cp ON cp.chat_id = c.id
        JOIN chat_participants cp2 ON cp2.chat_id = c.id

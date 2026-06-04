@@ -17,9 +17,11 @@ const ChatWindow = {
                             <polyline points="15 18 9 12 15 6"/>
                         </svg>
                     </button>
-                    <div class="chat-header-avatar" :class="{ 'channel-avatar': chat.type === 'channel' }">
-                        {{ chat.type === 'channel' ? '#' : chatTitle.charAt(0).toUpperCase() }}
-                    </div>
+                    <label class="chat-header-avatar" :class="{ 'channel-avatar': chat.type === 'channel', 'avatar-upload': chat.type === 'channel' }" :title="chat.type === 'channel' ? 'Изменить аватар канала' : ''">
+                        <img v-if="chat.avatarUrl" :src="chat.avatarUrl" class="avatar-img" />
+                        <span v-else>{{ chat.type === 'channel' ? '#' : chatTitle.charAt(0).toUpperCase() }}</span>
+                        <input v-if="chat.type === 'channel'" type="file" accept="image/*" hidden @change="$emit('upload-channel-avatar', $event)" />
+                    </label>
                     <div class="chat-header-info">
                         <span class="chat-header-name">{{ chatTitle }}</span>
                         <span v-if="chat.type === 'channel'" class="chat-header-sub">канал</span>
@@ -43,6 +45,10 @@ const ChatWindow = {
                         @mouseenter="hoveredMsg = msg.id"
                         @mouseleave="hoveredMsg = null"
                     >
+                        <div v-if="msg.senderId !== currentUser.id" class="message-avatar">
+                            <img v-if="getSenderAvatar(msg.senderId)" :src="getSenderAvatar(msg.senderId)" class="avatar-img" />
+                            <span v-else>{{ getSenderName(msg.senderId).charAt(0).toUpperCase() }}</span>
+                        </div>
                         <div class="message-bubble">
                             <div v-if="msg.forwardedFromId" class="forwarded-header">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -116,7 +122,7 @@ const ChatWindow = {
         </div>
     `,
     props: ['chat', 'messages', 'currentUser', 'users', 'loadingMessages', 'chats', 'channels'],
-    emits: ['send', 'back', 'delete', 'forward'],
+    emits: ['send', 'back', 'delete', 'forward', 'upload-channel-avatar'],
     setup(props, { emit }) {
         const messagesContainer = Vue.ref(null);
         const hoveredMsg = Vue.ref(null);
@@ -162,6 +168,12 @@ const ChatWindow = {
             if (!props.users) return senderId;
             const u = props.users.find(u => u.id === senderId);
             return u ? u.username : senderId;
+        }
+
+        function getSenderAvatar(senderId) {
+            if (!props.users) return null;
+            const u = props.users.find(u => u.id === senderId);
+            return u ? u.avatarUrl : null;
         }
 
         function formatTime(iso) {
@@ -238,7 +250,7 @@ const ChatWindow = {
         });
 
         return {
-            messagesContainer, chatTitle, getSenderName, formatTime, sendMessage,
+            messagesContainer, chatTitle, getSenderName, getSenderAvatar, formatTime, sendMessage,
             hoveredMsg, msgMenu, selectedMsg, showForwardModal, forwardTargets,
             openMsgMenu, forwardMsg, copyLink, doForward,
         };

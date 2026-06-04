@@ -18,6 +18,7 @@
     "@nestjs/config": "^3.0.0",
     "@fastify/cookie": "^9.0.0",
     "@fastify/static": "^7.0.0",
+    "@fastify/multipart": "^8.0.0",
     "bcrypt": "^5.1.1",
     "pg": "^8.11.0",
     "reflect-metadata": "^0.1.13",
