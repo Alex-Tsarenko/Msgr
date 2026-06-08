@@ -551,18 +551,31 @@ a:hover { color: var(--accent-hover); }
     overflow: hidden;
 }
 
+.message-body-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
 .message-bubble {
     padding: 8px 12px;
     border-radius: 10px;
     background: var(--bg-surface);
     border: 1px solid var(--border);
     display: inline-flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 8px;
     line-height: 1.4;
     max-width: 100%;
     min-width: 0;
+}
+
+.message-side-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
 }
 
 .message-own .message-bubble {
@@ -585,10 +598,8 @@ a:hover { color: var(--accent-hover); }
 }
 
 .message-time {
-    font-size: 6px;
+    font-size: 10px;
     color: rgba(255,255,255,.45);
-    margin-left: auto;
-    align-self: flex-start;
     flex-shrink: 0;
 }
 

@@ -260,7 +260,17 @@ const app = createApp({
             if (user.value && user.value.id === updatedUser.id) {
                 user.value = { ...user.value, ...updatedUser };
             }
-            loadData();
+            chats.value.forEach( chat => 
+            {
+                if( chat.participants )
+                {
+                    const pIdx = chat.participants.findIndex( p => p.id === updatedUser.id );
+                    if( pIdx !== -1 )
+                    {
+                        chat.participants[pIdx] = { ...chat.participants[pIdx], ...updatedUser };
+                    }
+                }
+            } );
         }
 
         function handleNewMessage(msg) {
@@ -273,7 +283,18 @@ const app = createApp({
                     if (!exists) messages.value.push(msg);
                 }
             }
-            loadData();
+            if( msg.chatId )
+            {
+                const chat = chats.value.find( c => c.id === msg.chatId );
+                if( chat )
+                {
+                    chat.lastMessage = msg;
+                }
+                else
+                {
+                    loadData();
+                }
+            }
         }
 
         // --- Avatars ---
@@ -401,7 +422,7 @@ const app = createApp({
                             v-model="searchQuery"
                             type="text"
                             class="search-input"
-                            placeholder="Поиск пользователей и каналов..."
+                            placeholder="Поиск(1) пользователей и каналов..."
                         />
                         <button class="btn-icon" @click="showNewChannel = !showNewChannel" title="Создать канал">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

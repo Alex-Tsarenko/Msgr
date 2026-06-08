@@ -63,19 +63,23 @@ const ChatWindow = {
                                 </svg>
                             </button>
                         </div>
-                        <div class="message-bubble">
-                            <div v-if="msg.forwardedFromId" class="forwarded-header">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
-                                </svg>
-                                <span>Переслано</span>
+                        <div class="message-body-row">
+                            <div class="message-bubble">
+                                <div v-if="msg.forwardedFromId" class="forwarded-header">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
+                                    </svg>
+                                    <span>Переслано</span>
+                                </div>
+                                <span class="message-text">{{ msg.text }}</span>
                             </div>
-                            <span class="message-text">{{ msg.text }}</span>
-                            <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
-                            <div class="msg-check msg-check-active" v-show="selectedMsgs.has(msg.id)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
+                            <div class="message-side-actions">
+                                <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
+                                <div class="msg-check msg-check-active" v-show="selectedMsgs.has(msg.id)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"/>
+                                    </svg>
+                                </div>
                             </div>
                         </div>
                     </div>
