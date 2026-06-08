@@ -334,13 +334,21 @@ const app = createApp({
 
         const sidebarWidth = ref(parseInt(localStorage.getItem('sidebarWidth')) || 300);
 
+        function clampSidebar() {
+            const maxW = Math.min(600, window.innerWidth - 80);
+            sidebarWidth.value = Math.max(200, Math.min(maxW, sidebarWidth.value));
+        }
+        window.addEventListener('resize', clampSidebar);
+        clampSidebar();
+
         function startResize(e) {
             e.preventDefault();
             const startX = e.clientX;
             const startWidth = sidebarWidth.value;
             function onMouseMove(ev) {
                 const newWidth = startWidth + (ev.clientX - startX);
-                sidebarWidth.value = Math.max(200, Math.min(600, newWidth));
+                const maxW = Math.min(600, window.innerWidth - 80);
+                sidebarWidth.value = Math.max(200, Math.min(maxW, newWidth));
             }
             function onMouseUp() {
                 document.removeEventListener('mousemove', onMouseMove);
@@ -386,7 +394,7 @@ const app = createApp({
         <login-form v-if="!user" @login="onLogin" />
 
         <div v-else class="app-layout">
-            <aside class="sidebar" :class="{ open: sidebarOpen }" :style="{ width: sidebarWidth + 'px', minWidth: sidebarWidth + 'px' }">
+            <aside class="sidebar" :class="{ open: sidebarOpen }" :style="{ width: sidebarWidth + 'px' }">
                 <div class="sidebar-search">
                     <div style="display:flex;gap:8px">
                         <input

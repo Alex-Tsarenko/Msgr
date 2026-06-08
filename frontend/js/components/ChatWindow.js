@@ -41,9 +41,10 @@ const ChatWindow = {
                         v-for="msg in messages"
                         :key="msg.id"
                         class="message"
-                        :class="{ 'message-own': msg.senderId === currentUser.id && chat.type !== 'channel' }"
+                        :class="{ 'message-own': msg.senderId === currentUser.id && chat.type !== 'channel', 'message-selected': selectedMsgs.has(msg.id) }"
                         @mouseenter="hoveredMsg = msg.id"
                         @mouseleave="hoveredMsg = null"
+                        @click="toggleSelect(msg.id)"
                     >
                         <div class="message-header">
                             <div class="message-avatar">
@@ -71,6 +72,11 @@ const ChatWindow = {
                             </div>
                             <span class="message-text">{{ msg.text }}</span>
                             <span class="message-time">{{ formatTime(msg.createdAt) }}</span>
+                            <div class="msg-check msg-check-active" v-show="selectedMsgs.has(msg.id)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -117,18 +123,49 @@ const ChatWindow = {
                     </div>
                 </div>
 
+                <div v-if="selectedMsgs.size > 0" class="selection-bar">
+                    <span class="selection-bar-count">{{ selectedMsgs.size }} выбрано</span>
+                    <div class="selection-bar-actions">
+                        <button class="selection-bar-btn selection-bar-delete" @click="deleteSelected">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                            <span>Delete</span>
+                        </button>
+                        <button class="selection-bar-btn" @click="forwardSelected">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 17 20 12 15 7"/><path d="M4 20v-5a4 4 0 0 1 4-4h12"/>
+                            </svg>
+                            <span>Forward</span>
+                        </button>
+                        <button class="selection-bar-btn" @click="editSelected" v-if="selectedMsgs.size === 1 && canEditSelected">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                            <span>Edit</span>
+                        </button>
+                        <button class="selection-bar-btn" @click="clearSelection">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
                 <message-input @send="sendMessage" />
             </template>
         </div>
     `,
     props: ['chat', 'messages', 'currentUser', 'users', 'loadingMessages', 'chats', 'channels'],
-    emits: ['send', 'back', 'delete', 'forward', 'upload-channel-avatar'],
+    emits: ['send', 'back', 'delete', 'forward', 'upload-channel-avatar', 'delete-messages', 'edit-message'],
     setup(props, { emit }) {
         const messagesContainer = Vue.ref(null);
         const hoveredMsg = Vue.ref(null);
         const msgMenu = Vue.ref(null);
         const selectedMsg = Vue.ref(null);
         const showForwardModal = Vue.ref(false);
+        const selectedMsgs = Vue.reactive(new Set());
 
         const chatTitle = Vue.computed(() => {
             if (!props.chat) return '';
@@ -233,6 +270,46 @@ const ChatWindow = {
             closeMsgMenu();
         }
 
+        function toggleSelect(msgId) {
+            if (selectedMsgs.has(msgId)) {
+                selectedMsgs.delete(msgId);
+            } else {
+                selectedMsgs.add(msgId);
+            }
+        }
+
+        function clearSelection() {
+            selectedMsgs.clear();
+        }
+
+        const canEditSelected = Vue.computed(() => {
+            if (selectedMsgs.size !== 1) return false;
+            const msgId = [...selectedMsgs][0];
+            const msg = props.messages.find(m => m.id === msgId);
+            return msg && msg.senderId === props.currentUser.id;
+        });
+
+        function deleteSelected() {
+            emit('delete-messages', [...selectedMsgs]);
+            selectedMsgs.clear();
+        }
+
+        function forwardSelected() {
+            if (selectedMsgs.size > 0) {
+                selectedMsg.value = props.messages.find(m => m.id === [...selectedMsgs][0]);
+                showForwardModal.value = true;
+            }
+        }
+
+        function editSelected() {
+            const msgId = [...selectedMsgs][0];
+            const msg = props.messages.find(m => m.id === msgId);
+            if (msg) {
+                emit('edit-message', msg);
+                selectedMsgs.clear();
+            }
+        }
+
         function handleClickOutside(e) {
             if (msgMenu.value) closeMsgMenu();
         }
@@ -253,6 +330,8 @@ const ChatWindow = {
             messagesContainer, chatTitle, getSenderName, getSenderAvatar, formatTime, sendMessage,
             hoveredMsg, msgMenu, selectedMsg, showForwardModal, forwardTargets,
             openMsgMenu, forwardMsg, copyLink, doForward,
+            selectedMsgs, toggleSelect, clearSelection, canEditSelected,
+            deleteSelected, forwardSelected, editSelected,
         };
     },
 };
