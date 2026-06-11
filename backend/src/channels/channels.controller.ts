@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChannelsService } from './channels.service';
@@ -70,6 +70,30 @@ export class ChannelsController {
     const memberIds = await this.channelsService.getMemberIds(id);
     const recipients = memberIds.filter((mid) => mid !== user.id);
     this.eventsService.sendToUsers(recipients, 'new_message', message);
+
+    return message;
+  }
+
+  @Patch(':channelId/messages/:messageId')
+  @HttpCode(HttpStatus.OK)
+  async editMessage(
+    @Req() req: FastifyRequest,
+    @Param('channelId') channelId: string,
+    @Param('messageId') messageId: string,
+    @Body() body: { text: string },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(channelId, 10);
+    const message = await this.channelsService.editMessage(
+      id,
+      user.id,
+      parseInt(messageId, 10),
+      body.text,
+    );
+
+    const memberIds = await this.channelsService.getMemberIds(id);
+    const recipients = memberIds.filter((mid) => mid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'message_edited', message);
 
     return message;
   }

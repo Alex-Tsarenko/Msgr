@@ -97,6 +97,20 @@ export class ChannelsService {
     return result.rows[0];
   }
 
+  async editMessage(channelId: number, userId: number, messageId: number, text: string) {
+    const result = await this.db.query(
+      `UPDATE channel_messages SET text = $1
+       WHERE id = $2 AND channel_id = $3 AND sender_id = $4
+       RETURNING id, channel_id AS "channelId", sender_id AS "senderId", text, created_at AS "createdAt",
+                 forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"`,
+      [text, messageId, channelId, userId],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException('Message not found');
+    }
+    return result.rows[0];
+  }
+
   async deleteMessages(channelId: number, userId: number, ids: number[]) {
     const member = await this.db.query(
       'SELECT 1 FROM channel_members WHERE channel_id = $1 AND user_id = $2',

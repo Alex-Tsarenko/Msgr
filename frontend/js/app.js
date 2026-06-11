@@ -20,6 +20,7 @@ const app = createApp({
             await loadData();
             SSE.connect();
             SSE.on('new_message', handleNewMessage);
+            SSE.on('message_edited', handleMessageEdited);
             SSE.on('messages_deleted', handleMessagesDeleted);
             SSE.on('user_updated', handleUserUpdated);
         }
@@ -229,6 +230,25 @@ const app = createApp({
             }
         }
 
+        // --- Edit message ---
+        async function editMessage({ id, text }) {
+            if (!activeChat.value) return;
+            try {
+                let updated;
+                if (activeChat.value.type === 'channel') {
+                    updated = await Api.editChannelMessage(activeChat.value.id, id, text);
+                } else {
+                    updated = await Api.editChatMessage(activeChat.value.id, id, text);
+                }
+                const idx = messages.value.findIndex(m => m.id === id);
+                if (idx !== -1 && updated) {
+                    messages.value[idx] = { ...messages.value[idx], ...updated };
+                }
+            } catch (e) {
+                console.error('Failed to edit message:', e);
+            }
+        }
+
         // --- Delete messages ---
         async function deleteMessages(ids) {
             if (!activeChat.value || !ids.length) return;
@@ -315,6 +335,19 @@ const app = createApp({
             }
         }
 
+        function handleMessageEdited(msg) {
+            if (!activeChat.value) return;
+            const isSameChat =
+                (activeChat.value.type === 'direct' && msg.chatId === activeChat.value.id) ||
+                (activeChat.value.type === 'channel' && msg.channelId === activeChat.value.id);
+            if (isSameChat) {
+                const idx = messages.value.findIndex(m => m.id === msg.id);
+                if (idx !== -1) {
+                    messages.value[idx] = { ...messages.value[idx], ...msg };
+                }
+            }
+        }
+
         function handleMessagesDeleted({ chatId, channelId, ids }) {
             if (!activeChat.value || !ids) return;
             const isSameChat =
@@ -377,6 +410,7 @@ const app = createApp({
                     await loadData();
                     SSE.connect();
                     SSE.on('new_message', handleNewMessage);
+                    SSE.on('message_edited', handleMessageEdited);
                     SSE.on('messages_deleted', handleMessagesDeleted);
                     SSE.on('user_updated', handleUserUpdated);
                 }
@@ -434,6 +468,7 @@ const app = createApp({
             sendMessage,
             forwardMessage,
             deleteMessages,
+            editMessage,
             deleteActiveChat,
             uploadUserAvatar,
             uploadChannelAvatar,
@@ -551,6 +586,7 @@ const app = createApp({
                     @back="goBack"
                     @delete="deleteActiveChat"
                     @delete-messages="deleteMessages"
+                    @edit-message="editMessage"
                     @upload-channel-avatar="uploadChannelAvatar"
                 />
             </main>

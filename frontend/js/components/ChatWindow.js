@@ -157,7 +157,7 @@ const ChatWindow = {
                     </div>
                 </div>
 
-                <message-input @send="sendMessage" />
+                <message-input :editing="editingMsg" @send="sendMessage" @cancel-edit="editingMsg = null" />
             </template>
         </div>
     `,
@@ -170,6 +170,7 @@ const ChatWindow = {
         const selectedMsg = Vue.ref(null);
         const showForwardModal = Vue.ref(false);
         const selectedMsgs = Vue.reactive(new Set());
+        const editingMsg = Vue.ref(null);
 
         const chatTitle = Vue.computed(() => {
             if (!props.chat) return '';
@@ -230,7 +231,12 @@ const ChatWindow = {
         }
 
         function sendMessage(text) {
-            emit('send', text);
+            if (editingMsg.value) {
+                emit('edit-message', { id: editingMsg.value.id, text });
+                editingMsg.value = null;
+            } else {
+                emit('send', text);
+            }
         }
 
         function openMsgMenu(msg, event) {
@@ -309,7 +315,7 @@ const ChatWindow = {
             const msgId = [...selectedMsgs][0];
             const msg = props.messages.find(m => m.id === msgId);
             if (msg) {
-                emit('edit-message', msg);
+                editingMsg.value = msg;
                 selectedMsgs.clear();
             }
         }
@@ -319,7 +325,10 @@ const ChatWindow = {
         }
 
         Vue.watch(() => props.messages, () => scrollToBottom(), { deep: true });
-        Vue.watch(() => props.chat, () => scrollToBottom());
+        Vue.watch(() => props.chat, () => {
+            editingMsg.value = null;
+            scrollToBottom();
+        });
 
         Vue.onMounted(() => {
             scrollToBottom();
@@ -334,7 +343,7 @@ const ChatWindow = {
             messagesContainer, chatTitle, getSenderName, getSenderAvatar, formatTime, sendMessage,
             hoveredMsg, msgMenu, selectedMsg, showForwardModal, forwardTargets,
             openMsgMenu, forwardMsg, copyLink, doForward,
-            selectedMsgs, toggleSelect, clearSelection, canEditSelected,
+            selectedMsgs, editingMsg, toggleSelect, clearSelection, canEditSelected,
             deleteSelected, forwardSelected, editSelected,
         };
     },

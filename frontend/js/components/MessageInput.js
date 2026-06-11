@@ -1,12 +1,19 @@
 const MessageInput = {
     template: `
         <form class="message-input" @submit.prevent="send">
+            <div v-if="editing" class="message-input-edit-bar">
+                <span class="message-input-edit-label">Редактирование</span>
+                <button type="button" class="btn-icon" @click="cancelEdit" title="Отменить">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
             <textarea
                 ref="textarea"
                 v-model="text"
                 placeholder="Напишите сообщение..."
                 rows="1"
                 @keydown.enter.exact.prevent="send"
+                @keydown.esc="cancelEdit"
                 @input="autoResize"
                 :disabled="sending"
             ></textarea>
@@ -17,11 +24,29 @@ const MessageInput = {
             </button>
         </form>
     `,
-    emits: ['send'],
+    props: ['editing'],
+    emits: ['send', 'cancel-edit'],
     setup(props, { emit }) {
         const text = Vue.ref('');
         const sending = Vue.ref(false);
         const textarea = Vue.ref(null);
+
+        Vue.watch(() => props.editing, (msg) => {
+            if (msg) {
+                text.value = msg.text;
+                Vue.nextTick(() => {
+                    autoResize();
+                    if (textarea.value) textarea.value.focus();
+                });
+            } else {
+                text.value = '';
+                Vue.nextTick(() => autoResize());
+            }
+        });
+
+        function cancelEdit() {
+            if (props.editing) emit('cancel-edit');
+        }
 
         function autoResize() {
             const el = textarea.value;
@@ -43,6 +68,6 @@ const MessageInput = {
             }
         }
 
-        return { text, sending, textarea, autoResize, send };
+        return { text, sending, textarea, autoResize, send, cancelEdit };
     },
 };

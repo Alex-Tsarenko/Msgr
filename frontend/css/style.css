@@ -806,11 +806,24 @@ a:hover {
 /* ===== Message Input ===== */
 .message-input {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: 8px;
     padding: 12px 16px;
     background: var(--bg-surface);
     border-top: 1px solid var(--border);
+}
+
+.message-input-edit-bar {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    border-left: 2px solid var(--accent);
+    color: var(--accent);
+    font-size: 13px;
 }
 
 .message-input textarea {

@@ -101,6 +101,20 @@ export class ChatsService {
     return result.rows[0];
   }
 
+  async editMessage(chatId: number, userId: number, messageId: number, text: string) {
+    const result = await this.db.query(
+      `UPDATE messages SET text = $1
+       WHERE id = $2 AND chat_id = $3 AND sender_id = $4
+       RETURNING id, chat_id AS "chatId", sender_id AS "senderId", text, created_at AS "createdAt",
+                 forwarded_from_id AS "forwardedFromId", forwarded_from_type AS "forwardedFromType"`,
+      [text, messageId, chatId, userId],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException('Message not found');
+    }
+    return result.rows[0];
+  }
+
   async deleteMessages(chatId: number, userId: number, ids: number[]) {
     const participant = await this.db.query(
       'SELECT 1 FROM chat_participants WHERE chat_id = $1 AND user_id = $2',

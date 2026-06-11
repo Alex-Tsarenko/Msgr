@@ -59,6 +59,9 @@ const Api = {
     deleteChatMessages(chatId, ids) {
         return this.request('DELETE', `/api/chats/${chatId}/messages`, { ids });
     },
+    editChatMessage(chatId, messageId, text) {
+        return this.request('PATCH', `/api/chats/${chatId}/messages/${messageId}`, { text });
+    },
 
     // --- Channels ---
     getChannels() {
@@ -81,6 +84,9 @@ const Api = {
     },
     deleteChannelMessages(channelId, ids) {
         return this.request('DELETE', `/api/channels/${channelId}/messages`, { ids });
+    },
+    editChannelMessage(channelId, messageId, text) {
+        return this.request('PATCH', `/api/channels/${channelId}/messages/${messageId}`, { text });
     },
 
     // --- Avatars ---

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChatsService } from './chats.service';
@@ -82,6 +82,30 @@ export class ChatsController {
     const participantIds = await this.chatsService.getParticipantIds(id);
     const recipients = participantIds.filter((pid) => pid !== user.id);
     this.eventsService.sendToUsers(recipients, 'new_message', message);
+
+    return message;
+  }
+
+  @Patch(':chatId/messages/:messageId')
+  @HttpCode(HttpStatus.OK)
+  async editMessage(
+    @Req() req: FastifyRequest,
+    @Param('chatId') chatId: string,
+    @Param('messageId') messageId: string,
+    @Body() body: { text: string },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(chatId, 10);
+    const message = await this.chatsService.editMessage(
+      id,
+      user.id,
+      parseInt(messageId, 10),
+      body.text,
+    );
+
+    const participantIds = await this.chatsService.getParticipantIds(id);
+    const recipients = participantIds.filter((pid) => pid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'message_edited', message);
 
     return message;
   }
