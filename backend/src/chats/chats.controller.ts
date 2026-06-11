@@ -50,6 +50,24 @@ export class ChatsController {
     return this.chatsService.deleteChat(parseInt(chatId, 10), user.id);
   }
 
+  @Delete(':chatId/messages')
+  @HttpCode(HttpStatus.OK)
+  async deleteMessages(
+    @Req() req: FastifyRequest,
+    @Param('chatId') chatId: string,
+    @Body() body: { ids: number[] },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(chatId, 10);
+    const deletedIds = await this.chatsService.deleteMessages(id, user.id, body.ids || []);
+
+    const participantIds = await this.chatsService.getParticipantIds(id);
+    const recipients = participantIds.filter((pid) => pid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'messages_deleted', { chatId: id, ids: deletedIds });
+
+    return { ids: deletedIds };
+  }
+
   @Post(':chatId/messages')
   @HttpCode(HttpStatus.CREATED)
   async sendMessage(

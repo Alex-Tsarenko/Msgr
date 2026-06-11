@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Query, Body, Req, UseGuards, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../auth/auth.guard';
 import { ChannelsService } from './channels.service';
@@ -72,6 +72,24 @@ export class ChannelsController {
     this.eventsService.sendToUsers(recipients, 'new_message', message);
 
     return message;
+  }
+
+  @Delete(':channelId/messages')
+  @HttpCode(HttpStatus.OK)
+  async deleteMessages(
+    @Req() req: FastifyRequest,
+    @Param('channelId') channelId: string,
+    @Body() body: { ids: number[] },
+  ) {
+    const user = (req as any).user;
+    const id = parseInt(channelId, 10);
+    const deletedIds = await this.channelsService.deleteMessages(id, user.id, body.ids || []);
+
+    const memberIds = await this.channelsService.getMemberIds(id);
+    const recipients = memberIds.filter((mid) => mid !== user.id);
+    this.eventsService.sendToUsers(recipients, 'messages_deleted', { channelId: id, ids: deletedIds });
+
+    return { ids: deletedIds };
   }
 
   @Post(':id/avatar')

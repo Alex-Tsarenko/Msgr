@@ -20,6 +20,7 @@ const app = createApp({
             await loadData();
             SSE.connect();
             SSE.on('new_message', handleNewMessage);
+            SSE.on('messages_deleted', handleMessagesDeleted);
             SSE.on('user_updated', handleUserUpdated);
         }
 
@@ -228,6 +229,23 @@ const app = createApp({
             }
         }
 
+        // --- Delete messages ---
+        async function deleteMessages(ids) {
+            if (!activeChat.value || !ids.length) return;
+            try {
+                let result;
+                if (activeChat.value.type === 'channel') {
+                    result = await Api.deleteChannelMessages(activeChat.value.id, ids);
+                } else {
+                    result = await Api.deleteChatMessages(activeChat.value.id, ids);
+                }
+                const deleted = new Set(result && result.ids ? result.ids : ids);
+                messages.value = messages.value.filter(m => !deleted.has(m.id));
+            } catch (e) {
+                console.error('Failed to delete messages:', e);
+            }
+        }
+
         // --- Forward ---
         async function forwardMessage({ fromId, fromType, targetId, targetType }) {
             try {
@@ -297,6 +315,17 @@ const app = createApp({
             }
         }
 
+        function handleMessagesDeleted({ chatId, channelId, ids }) {
+            if (!activeChat.value || !ids) return;
+            const isSameChat =
+                (activeChat.value.type === 'direct' && chatId === activeChat.value.id) ||
+                (activeChat.value.type === 'channel' && channelId === activeChat.value.id);
+            if (isSameChat) {
+                const deleted = new Set(ids);
+                messages.value = messages.value.filter(m => !deleted.has(m.id));
+            }
+        }
+
         // --- Avatars ---
         async function uploadUserAvatar(event) {
             const file = event.target.files[0];
@@ -348,6 +377,7 @@ const app = createApp({
                     await loadData();
                     SSE.connect();
                     SSE.on('new_message', handleNewMessage);
+                    SSE.on('messages_deleted', handleMessagesDeleted);
                     SSE.on('user_updated', handleUserUpdated);
                 }
             } catch (_) {}
@@ -403,6 +433,7 @@ const app = createApp({
             goBack,
             sendMessage,
             forwardMessage,
+            deleteMessages,
             deleteActiveChat,
             uploadUserAvatar,
             uploadChannelAvatar,
@@ -519,6 +550,7 @@ const app = createApp({
                     @forward="forwardMessage"
                     @back="goBack"
                     @delete="deleteActiveChat"
+                    @delete-messages="deleteMessages"
                     @upload-channel-avatar="uploadChannelAvatar"
                 />
             </main>

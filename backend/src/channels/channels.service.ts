@@ -97,6 +97,21 @@ export class ChannelsService {
     return result.rows[0];
   }
 
+  async deleteMessages(channelId: number, userId: number, ids: number[]) {
+    const member = await this.db.query(
+      'SELECT 1 FROM channel_members WHERE channel_id = $1 AND user_id = $2',
+      [channelId, userId],
+    );
+    if (member.rows.length === 0) {
+      throw new NotFoundException('Channel not found');
+    }
+    const result = await this.db.query(
+      'DELETE FROM channel_messages WHERE channel_id = $1 AND id = ANY($2::int[]) RETURNING id',
+      [channelId, ids],
+    );
+    return result.rows.map((r) => r.id);
+  }
+
   async updateAvatar(channelId: number, avatarUrl: string) {
     const result = await this.db.query(
       'UPDATE channels SET avatar_url = $1 WHERE id = $2 RETURNING id, name, owner_id AS "ownerId", avatar_url AS "avatarUrl"',

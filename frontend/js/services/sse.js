@@ -12,6 +12,10 @@ const SSE = {
             this._emit('new_message', JSON.parse(e.data));
         });
 
+        this._source.addEventListener('messages_deleted', (e) => {
+            this._emit('messages_deleted', JSON.parse(e.data));
+        });
+
         this._source.addEventListener('user_updated', (e) => {
             this._emit('user_updated', JSON.parse(e.data));
         });
