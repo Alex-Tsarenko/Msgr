@@ -1,4 +1,4 @@
-const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
+const { createApp, ref, computed, onMounted } = Vue;
 
 const app = createApp({
     setup() {
