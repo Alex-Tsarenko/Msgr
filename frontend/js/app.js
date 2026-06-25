@@ -477,125 +477,14 @@ const app = createApp({
             startResize,
         };
     },
-    template: `
-        <login-form v-if="!user" @login="onLogin" />
-
-        <div v-else class="app-layout">
-            <aside class="sidebar" :class="{ open: sidebarOpen }" :style="{ width: sidebarWidth + 'px' }">
-                <div class="sidebar-search">
-                    <div style="display:flex;gap:8px">
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            class="search-input"
-                            placeholder="Поиск(1) пользователей и каналов..."
-                        />
-                        <button class="btn-icon" @click="showNewChannel = !showNewChannel" title="Создать канал">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div v-if="showNewChannel" class="new-chat-panel" style="margin-top:8px">
-                        <input
-                            v-model="newChannelName"
-                            type="text"
-                            class="input-channel-name"
-                            placeholder="Название канала"
-                            @keydown.enter="createChannel"
-                        />
-                        <button class="btn btn-small btn-primary" @click="createChannel" :disabled="!newChannelName.trim()">Создать</button>
-                    </div>
-                </div>
-
-                <div v-if="searchQuery.trim()" class="sidebar-content">
-                    <div v-if="searchResults.length === 0" class="sidebar-empty">Ничего не найдено</div>
-                    <div
-                        v-for="r in searchResults"
-                        :key="r.type + '-' + r.id"
-                        class="chat-item"
-                        @click="selectSearchResult(r)"
-                    >
-                        <div class="chat-avatar" :class="{ 'channel-avatar': r.type === 'channel' }">
-                            {{ r.type === 'channel' ? '#' : r.name.charAt(0).toUpperCase() }}
-                        </div>
-                        <div class="chat-item-body">
-                            <div class="chat-item-top">
-                                <span class="chat-item-name">{{ r.name }}</span>
-                                <span class="chat-item-badge">{{ r.type === 'channel' ? 'канал' : 'пользователь' }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div v-else class="sidebar-content">
-                    <div v-if="sidebarItems.length === 0" class="sidebar-empty">Нет чатов</div>
-                    <div
-                        v-for="item in sidebarItems"
-                        :key="item.id"
-                        class="chat-item"
-                        :class="{ active: isActive(item) }"
-                        @click="selectItem(item)"
-                    >
-                        <div class="chat-avatar" :class="{ 'channel-avatar': item.type === 'channel' }">
-                            <img v-if="item.data.avatarUrl" :src="item.data.avatarUrl" class="avatar-img" />
-                            <span v-else>{{ item.type === 'channel' ? '#' : item.name.charAt(0).toUpperCase() }}</span>
-                        </div>
-                        <div class="chat-item-body">
-                            <div class="chat-item-top">
-                                <span class="chat-item-name">{{ item.name }}</span>
-                                <span v-if="item.lastMessage" class="chat-item-time">{{ formatTime(item.lastMessage.createdAt) }}</span>
-                            </div>
-                            <p v-if="item.lastMessage" class="chat-item-last">{{ item.lastMessage.text }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="sidebar-header">
-                    <div class="sidebar-user">
-                        <label class="sidebar-user-avatar avatar-upload" title="Изменить аватар">
-                            <img v-if="user.avatarUrl" :src="user.avatarUrl" class="avatar-img" />
-                            <span v-else>{{ user.username.charAt(0).toUpperCase() }}</span>
-                            <input type="file" accept="image/*" hidden @change="uploadUserAvatar" />
-                        </label>
-                        <span class="sidebar-user-name">{{ user.username }}</span>
-                    </div>
-                    <button class="btn-icon btn-logout" @click="logout" title="Выйти">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                            <polyline points="16 17 21 12 16 7"/>
-                            <line x1="21" y1="12" x2="9" y2="12"/>
-                        </svg>
-                    </button>
-                </div>
-            </aside>
-
-            <div class="resize-handle" @mousedown="startResize"></div>
-
-            <main class="main-area">
-                <chat-window
-                    :chat="activeChat"
-                    :messages="messages"
-                    :current-user="user"
-                    :users="users"
-                    :chats="chats"
-                    :channels="channels"
-                    :loading-messages="loadingMessages"
-                    @send="sendMessage"
-                    @forward="forwardMessage"
-                    @back="goBack"
-                    @delete="deleteActiveChat"
-                    @delete-messages="deleteMessages"
-                    @edit-message="editMessage"
-                    @upload-channel-avatar="uploadChannelAvatar"
-                />
-            </main>
-        </div>
-    `,
 });
 
-app.component('login-form', LoginForm);
-app.component('chat-window', ChatWindow);
-app.component('message-input', MessageInput);
-
-app.mount('#app');
+(async () => {
+    const res = await fetch('/js/app.html');
+    const template = await res.text();
+    app._component.template = template;
+    app.component('login-form', LoginForm);
+    app.component('chat-window', ChatWindow);
+    app.component('message-input', MessageInput);
+    app.mount('#app');
+})();
